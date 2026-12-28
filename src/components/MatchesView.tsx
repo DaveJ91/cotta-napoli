@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { STYLE_LABEL, type Pizza } from "../data/pizzas";
 import { chatForWith } from "../data/quips";
 import { intelFor } from "../data/reviews";
@@ -143,8 +143,18 @@ export function MatchesView({
             className={"mode-tab" + (mode === id ? " on" : "")}
             onClick={() => setMode(id)}
           >
-            {id === "map" && <MapPinIcon />}
-            {label}
+            {mode === id && (
+              <motion.span
+                layoutId="matches-mode-pill"
+                className="mode-pill-bg"
+                transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                aria-hidden="true"
+              />
+            )}
+            <span className="pill-label">
+              {id === "map" && <MapPinIcon />}
+              {label}
+            </span>
           </button>
         ))}
       </div>
@@ -342,15 +352,18 @@ export function MatchesView({
         </>
       )}
 
-      {bracketOpen && (
-        <Suspense fallback={null}>
-          <BracketSheet
-            candidates={bracketCandidates}
-            initialBlind={blind}
-            onClose={() => setBracketOpen(false)}
-          />
-        </Suspense>
-      )}
+      <AnimatePresence>
+        {bracketOpen && (
+          <Suspense fallback={null}>
+            <BracketSheet
+              key="bracket-sheet"
+              candidates={bracketCandidates}
+              initialBlind={blind}
+              onClose={() => setBracketOpen(false)}
+            />
+          </Suspense>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {inspectPizza && (

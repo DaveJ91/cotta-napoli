@@ -50,6 +50,8 @@ export const HESITATION_QUIPS = [
   "Take your time. The cheese already did.",
   "Eight seconds of staring. It was baked in 60 to 90 seconds max. Peak Neapolitan stamina.",
   "Still deciding? High moisture fior di latte, bring napkins.",
+  "At this pace the queue at Via dei Tribunali moved faster than your thumb.",
+  "You have stared at this crust longer than most Naples waiters stare at a menu.",
 ];
 
 export const REPORT_REASONS = [
@@ -59,6 +61,8 @@ export const REPORT_REASONS = [
   "Tried to charge me €4 coperto",
   "Said no drama, then brought a 90-minute queue",
   "Cornicione shorter than advertised",
+  "Suspected pineapple sympathizer",
+  "Cash-only energy, no ATM nearby",
 ];
 
 export const REPORT_DONE = "Thank you. The AVPN Tribunal has been notified.";
@@ -75,6 +79,8 @@ export const CHAT_PREVIEWS = [
   "Online, but emotionally in the queue",
   "Left you on read, not on the plate",
   "Typing... then closed on Monday",
+  "Bring cash, card machine is 'broken'",
+  "Active near a Vespa horn",
 ];
 
 export const UNMATCH_LINES = [
@@ -84,6 +90,8 @@ export const UNMATCH_LINES = [
   "Unmatched. The basil leaf stays with me.",
   "Cool. I will be in the oven if you change your mind.",
   "Removed. Please return the imaginary napkin.",
+  "Ghosting a wood-fired Margherita? Brave.",
+  "Blocked. Enjoy your €4 airport slice.",
 ];
 
 const COMPAT_TAILS = [

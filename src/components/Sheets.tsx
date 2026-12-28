@@ -1,6 +1,9 @@
 import { useEffect } from "react";
+import { motion } from "framer-motion";
 import { GOLD_COPY, REPORT_REASONS } from "../data/quips";
 import { fmtCountdown } from "../lib/pacing";
+
+const SHEET_SPRING = { type: "spring" as const, stiffness: 360, damping: 34, mass: 0.85 };
 
 function useEscapeClose(onClose: () => void) {
   useEffect(() => {
@@ -23,12 +26,23 @@ export function ReportSheet({
 }) {
   useEscapeClose(onClose);
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div
+    <motion.div
+      className="sheet-back"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      onClick={onClose}
+    >
+      <motion.div
         className="sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Report this pizza"
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={SHEET_SPRING}
         onClick={(e) => e.stopPropagation()}
       >
         <h2>Report this pizza</h2>
@@ -43,20 +57,31 @@ export function ReportSheet({
         <button className="btn" type="button" onClick={onClose}>
           Cancel
         </button>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
 export function LikeLockSheet({ remainingMs, onClose }: { remainingMs: number; onClose: () => void }) {
   useEscapeClose(onClose);
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div
+    <motion.div
+      className="sheet-back"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      onClick={onClose}
+    >
+      <motion.div
         className="sheet lock-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Out of likes"
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={SHEET_SPRING}
         onClick={(e) => e.stopPropagation()}
       >
         <p className="gold-kicker">Daily like limit</p>
@@ -71,20 +96,31 @@ export function LikeLockSheet({ remainingMs, onClose }: { remainingMs: number; o
         <button className="btn primary" type="button" onClick={onClose}>
           Back to passing
         </button>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
 export function GoldSheet({ copy = GOLD_COPY, onClose }: { copy?: string; onClose: () => void }) {
   useEscapeClose(onClose);
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div
+    <motion.div
+      className="sheet-back"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      onClick={onClose}
+    >
+      <motion.div
         className="sheet gold-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Cotta Gold"
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={SHEET_SPRING}
         onClick={(e) => e.stopPropagation()}
       >
         <p className="gold-kicker">Cotta Gold</p>
@@ -93,7 +129,7 @@ export function GoldSheet({ copy = GOLD_COPY, onClose }: { copy?: string; onClos
         <button className="btn primary" type="button" onClick={onClose}>
           Keep swiping
         </button>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

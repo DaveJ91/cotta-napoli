@@ -10,6 +10,7 @@ import {
   type PanInfo,
 } from "framer-motion";
 import type { Pizza } from "../data/pizzas";
+import { stampsFor } from "../lib/reactions";
 import type { Decision } from "../lib/store";
 
 function VerifiedBadge() {
@@ -67,6 +68,9 @@ interface Props {
   onLikeBlocked?: () => void;
   /** Shared 0..1 drag progress so the cards behind can lift continuously during drag. */
   dragProgress?: MotionValue<number>;
+  /** Shared live drag offsets so the bottom action bar can react continuously without React state. */
+  dragX?: MotionValue<number>;
+  dragY?: MotionValue<number>;
   /** Open the detailed crust zoom & full bio sheet. */
   onInspect?: () => void;
 }
@@ -90,6 +94,8 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
     likesLocked = false,
     onLikeBlocked,
     dragProgress,
+    dragX,
+    dragY,
     onInspect,
   },
   ref,
@@ -98,10 +104,12 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   const [imgLoaded, setImgLoaded] = useState(false);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  // Wide rotation curve so exiting throws tilt gracefully without snapping.
-  const rotate = useTransform(x, [-420, 0, 420], [-22, 0, 22]);
+  const pivot = useMotionValue(1);
+  // Wide rotation curve modulated by whether thumb grabbed top or bottom half of the card.
+  const rotate = useTransform([x, pivot], ([lx, p]: number[]) => (lx / 420) * 22 * p);
   const sheenOpacity = useTransform(x, [-160, 0, 160], [0.22, 0, 0.22]);
   const sheenX = useTransform(x, [-160, 160], ["-18%", "18%"]);
+  const stamps = stampsFor(pizza.id);
   const rightOpacity = useTransform(x, [18, 105], [0, 1]);
   const leftOpacity = useTransform(x, [-105, -18], [1, 0]);
   const rightScale = useTransform(x, [18, 105], [0.76, 1.06]);
@@ -119,9 +127,19 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   useMotionValueEvent(ownProgress, "change", (v) => {
     if (active && isPresent && dragProgress) dragProgress.set(v);
   });
+  useMotionValueEvent(x, "change", (v) => {
+    if (active && isPresent && dragX) dragX.set(v);
+  });
+  useMotionValueEvent(y, "change", (v) => {
+    if (active && isPresent && dragY) dragY.set(v);
+  });
   useEffect(() => {
-    if (active && isPresent && dragProgress) dragProgress.set(0);
-  }, [active, isPresent, dragProgress, pizza.id]);
+    if (active && isPresent) {
+      dragProgress?.set(0);
+      dragX?.set(0);
+      dragY?.set(0);
+    }
+  }, [active, isPresent, dragProgress, dragX, dragY, pizza.id]);
 
   const pointerDownAt = useRef<{ x: number; y: number } | null>(null);
 
@@ -248,6 +266,12 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
       drag={active && isPresent}
       dragElastic={0.88}
       dragMomentum={false}
+      onPointerDown={(e) => {
+        if (!active || !isPresent) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const relY = (e.clientY - rect.top) / Math.max(rect.height, 1);
+        pivot.set(relY > 0.62 ? -0.78 : 1);
+      }}
       onDragEnd={active && isPresent ? onDragEnd : undefined}
       aria-hidden={!active || !isPresent}
       data-pizza={active && isPresent ? pizza.id : undefined}
@@ -304,13 +328,13 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
         {(active || !isPresent) && (
           <>
             <motion.div className="stamp stamp-right" style={{ opacity: rightOpacity, scale: rightScale }}>
-              Would fold
+              {stamps.right}
             </motion.div>
             <motion.div className="stamp stamp-left" style={{ opacity: leftOpacity, scale: leftScale }}>
-              Cold slice
+              {stamps.left}
             </motion.div>
             <motion.div className="stamp stamp-up" style={{ opacity: upFade, scale: upScale }}>
-              485°C
+              {stamps.up}
             </motion.div>
           </>
         )}

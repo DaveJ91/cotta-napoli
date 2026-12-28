@@ -15,6 +15,7 @@ interface PizzaInspectSheetProps {
   canMustEat?: boolean;
   likesLocked?: boolean;
   onToggleBlind?: () => void;
+  onCrustZoom?: () => void;
   onClose: () => void;
   onDecideButton?: (decision: Decision) => void;
 }
@@ -59,6 +60,7 @@ export function PizzaInspectSheet({
   canMustEat = true,
   likesLocked = false,
   onToggleBlind,
+  onCrustZoom,
   onClose,
   onDecideButton,
 }: PizzaInspectSheetProps) {
@@ -85,6 +87,7 @@ export function PizzaInspectSheet({
     const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
     const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
     setOrigin({ x, y });
+    if (!zoomed) onCrustZoom?.();
     setZoomed((z) => !z);
   };
 
