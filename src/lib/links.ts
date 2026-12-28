@@ -1,9 +1,9 @@
 import { mapsUrl, type Pizza } from "../data/pizzas";
+import { intelFor } from "../data/reviews";
 
-export const NAPOLI_MAP_BASE = "https://davej91.github.io/napoli-map/";
-
-export function napoliMapUrl(pizza: Pizza): string {
-  return NAPOLI_MAP_BASE + "?spot=" + encodeURIComponent(pizza.id);
+/** Opens the exact Google Maps place listing when cached, falling back to a Google Maps search. */
+export function googleMapsUrl(pizza: Pizza): string {
+  return intelFor(pizza.id)?.google?.url ?? mapsUrl(pizza);
 }
 
 export { mapsUrl };

@@ -6,7 +6,7 @@ import { intelFor } from "../data/reviews";
 import { TIER_LABEL, TIER_NOTE, USER_LABEL, isYes, rankMatches, type RankedRow, type Tier } from "../lib/analysis";
 import { buildCrawlZones } from "../lib/crawls";
 import type { EatenMap } from "../lib/eaten";
-import { mapsUrl, napoliMapUrl } from "../lib/links";
+import { googleMapsUrl } from "../lib/links";
 import type { Swipe, SwipeMap, UserId } from "../lib/store";
 import { MapPinIcon } from "./Icons";
 import { PizzaInspectSheet } from "./PizzaInspectSheet";
@@ -131,7 +131,7 @@ export function MatchesView({
         {(
           [
             ["list", "List"],
-            ["map", "Napoli Map"],
+            ["map", "Map"],
             ["crawls", "Pizza Crawls"],
           ] as [MatchesMode, string][]
         ).map(([id, label]) => (
@@ -271,11 +271,8 @@ export function MatchesView({
                               </div>
                             </div>
                             <div className="row-links">
-                              <a className="maps" href={mapsUrl(row.pizza)} target="_blank" rel="noreferrer">
-                                Maps
-                              </a>
-                              <a className="maps maps-napoli" href={napoliMapUrl(row.pizza)} target="_blank" rel="noreferrer">
-                                Napoli Map
+                              <a className="maps" href={googleMapsUrl(row.pizza)} target="_blank" rel="noreferrer">
+                                Google Maps
                               </a>
                             </div>
                           </div>

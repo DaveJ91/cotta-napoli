@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { STYLE_LABEL, type Pizza } from "../data/pizzas";
-import { mapsUrl, napoliMapUrl } from "../lib/links";
+import { googleMapsUrl } from "../lib/links";
 import { FlameIcon } from "./FlameIcon";
 
 interface BracketState {
@@ -89,11 +89,8 @@ export function BracketSheet({
             </div>
             <p className="bracket-quote">"{state.champion.prompt}"</p>
             <div className="match-links">
-              <a className="btn primary" href={mapsUrl(state.champion)} target="_blank" rel="noreferrer">
+              <a className="btn primary" href={googleMapsUrl(state.champion)} target="_blank" rel="noreferrer">
                 Open in Google Maps
-              </a>
-              <a className="btn" href={napoliMapUrl(state.champion)} target="_blank" rel="noreferrer">
-                Open on Napoli Map
               </a>
             </div>
             <div className="match-actions">

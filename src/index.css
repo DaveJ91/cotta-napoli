@@ -124,6 +124,9 @@
 [data-theme="dark"] .inspect-zoom-badge {
   background: rgba(20, 17, 15, 0.80);
 }
+[data-theme="dark"] .btn.primary {
+  box-shadow: var(--neu-raised-sm);
+}
 [data-theme="dark"] .leaflet-control-zoom a {
   background: var(--surface) !important;
   color: var(--text-primary) !important;
@@ -1366,7 +1369,6 @@ details.details-card > summary + * { margin-top: 12px; }
 }
 .row-title-block { min-width: 0; flex: 1; }
 .row-links { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
-.maps-napoli { color: var(--accent-basil-deep); }
 .row-eaten { background: var(--surface-elevated); }
 .row-foot {
   display: flex;
