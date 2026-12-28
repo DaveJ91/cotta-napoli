@@ -17,7 +17,7 @@ import {
   type TelemetryMap,
 } from "./lib/analysis";
 import { useCottaCatalog } from "./lib/catalog";
-import { DECK_FILTERS, buildDeck, type DeckFilter } from "./lib/deck";
+import { DECK_FILTERS, buildDeck, randomShuffleSeed, type DeckFilter } from "./lib/deck";
 import { MUST_EAT_LIMIT, fmtCountdown, likePacing } from "./lib/pacing";
 import {
   DATA_BACKEND,
@@ -77,8 +77,11 @@ export default function App() {
 
   const [deckFilter, setDeckFilter] = useState<DeckFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [savedShuffle, setSavedShuffle] = useLocalState<Record<string, number>>("cotta.shuffle", {});
-  const [guestShuffle, setGuestShuffle] = useState(0);
+  const [shuffleSeeds, setShuffleSeeds] = useState<Record<string, string>>(() => ({
+    david: randomShuffleSeed(),
+    ale: randomShuffleSeed(),
+    guest: randomShuffleSeed(),
+  }));
 
   const [tab, setTab] = useState<Tab>("deck");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -148,7 +151,7 @@ export default function App() {
     () => (guest ? guestLap : (lap[actor] ?? { seen: [], loops: 0 })),
     [guest, guestLap, lap, actor],
   );
-  const shuffleSeed = guest ? guestShuffle : (savedShuffle[actor] ?? 0);
+  const shuffleSeed = shuffleSeeds[actor] ?? shuffleSeeds.guest;
   const activeFilter: DeckFilter = guest && deckFilter === "partner" ? "all" : deckFilter;
 
   const partnerYesIds = useMemo(() => {
@@ -445,8 +448,7 @@ export default function App() {
   }, [tab, reportOpen, goldOpen, showLockSheet, inspectOpen, press, undo, handleToggleBlind, current]);
 
   const handleReshuffle = () => {
-    if (guest) setGuestShuffle((n) => n + 1);
-    else setSavedShuffle((prev) => ({ ...prev, [actor]: (prev[actor] ?? 0) + 1 }));
+    setShuffleSeeds((prev) => ({ ...prev, [actor]: randomShuffleSeed() }));
     showNotice("Deck reshuffled. Fresh dough, new order.");
   };
 
@@ -461,7 +463,11 @@ export default function App() {
     setLap({});
     setHistory([]);
     setSavedUnmatched([]);
-    setSavedShuffle({});
+    setShuffleSeeds({
+      david: randomShuffleSeed(),
+      ale: randomShuffleSeed(),
+      guest: randomShuffleSeed(),
+    });
     setDeckFilter("all");
     setSavedTelemetry({});
     setGuestTelemetry({});

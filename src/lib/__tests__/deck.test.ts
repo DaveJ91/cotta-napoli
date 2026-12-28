@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PIZZAS } from "../../data/pizzas";
-import { buildDeck, seededShuffle } from "../deck";
+import { buildDeck, randomShuffleSeed, seededShuffle } from "../deck";
 
-describe("seededShuffle", () => {
+describe("seededShuffle & randomShuffleSeed", () => {
   it("is deterministic for the same seed and differs across seeds", () => {
     const a1 = seededShuffle(PIZZAS, "david:0:0").map((p) => p.id);
     const a2 = seededShuffle(PIZZAS, "david:0:0").map((p) => p.id);
@@ -11,6 +11,11 @@ describe("seededShuffle", () => {
     expect(a1).toEqual(a2);
     expect(a1).not.toEqual(b);
     expect(a1).toHaveLength(PIZZAS.length);
+  });
+
+  it("generates distinct random seeds for independent sessions", () => {
+    const seeds = new Set(Array.from({ length: 12 }, () => randomShuffleSeed()));
+    expect(seeds.size).toBe(12);
   });
 });
 
