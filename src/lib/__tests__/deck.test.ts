@@ -4,9 +4,9 @@ import { buildDeck, randomShuffleSeed, seededShuffle } from "../deck";
 
 describe("seededShuffle & randomShuffleSeed", () => {
   it("is deterministic for the same seed and differs across seeds", () => {
-    const a1 = seededShuffle(PIZZAS, "david:0:0").map((p) => p.id);
-    const a2 = seededShuffle(PIZZAS, "david:0:0").map((p) => p.id);
-    const b = seededShuffle(PIZZAS, "ale:0:0").map((p) => p.id);
+    const a1 = seededShuffle(PIZZAS, "user1:0:0").map((p) => p.id);
+    const a2 = seededShuffle(PIZZAS, "user1:0:0").map((p) => p.id);
+    const b = seededShuffle(PIZZAS, "user2:0:0").map((p) => p.id);
 
     expect(a1).toEqual(a2);
     expect(a1).not.toEqual(b);
@@ -21,18 +21,18 @@ describe("seededShuffle & randomShuffleSeed", () => {
 
 describe("buildDeck", () => {
   it("keeps remaining order stable as cards are marked seen", () => {
-    const full = buildDeck({ pizzas: PIZZAS, seenIds: [], filter: "all", seedKey: "david:0:1" });
+    const full = buildDeck({ pizzas: PIZZAS, seenIds: [], filter: "all", seedKey: "user1:0:1" });
     const afterOne = buildDeck({
       pizzas: PIZZAS,
       seenIds: [full[0].id],
       filter: "all",
-      seedKey: "david:0:1",
+      seedKey: "user1:0:1",
     });
     expect(afterOne.map((p) => p.id)).toEqual(full.slice(1).map((p) => p.id));
   });
 
   it("filters by Margherita style and returns empty once all matching cards are seen", () => {
-    const canotto = buildDeck({ pizzas: PIZZAS, seenIds: [], filter: "Canotto", seedKey: "david:0:0" });
+    const canotto = buildDeck({ pizzas: PIZZAS, seenIds: [], filter: "Canotto", seedKey: "user1:0:0" });
     expect(canotto.length).toBeGreaterThan(0);
     expect(canotto.every((p) => p.style === "Canotto")).toBe(true);
 
@@ -40,7 +40,7 @@ describe("buildDeck", () => {
       pizzas: PIZZAS,
       seenIds: canotto.map((p) => p.id),
       filter: "Canotto",
-      seedKey: "david:0:0",
+      seedKey: "user1:0:0",
     });
     expect(exhausted).toEqual([]);
   });
@@ -51,7 +51,7 @@ describe("buildDeck", () => {
       pizzas: PIZZAS,
       seenIds: [PIZZAS[0].id],
       filter: "partner",
-      seedKey: "ale:0:0",
+      seedKey: "user2:0:0",
       partnerYesIds: partnerYes,
     });
     expect(queue.map((p) => p.id)).toEqual([PIZZAS[3].id]);
@@ -62,7 +62,7 @@ describe("buildDeck", () => {
       pizzas: PIZZAS,
       seenIds: PIZZAS.map((p) => p.id),
       filter: "all",
-      seedKey: "david:0:0",
+      seedKey: "user1:0:0",
     });
     expect(done).toEqual([]);
   });

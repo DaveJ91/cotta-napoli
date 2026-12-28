@@ -1,4 +1,5 @@
 import { initializeApp } from "firebase/app";
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import {
   getFirestore,
   initializeFirestore,
@@ -7,9 +8,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 
-// Same Firebase project as the Napoli map app. The web config is public by design;
-// access is controlled by firestore.rules. Slice Match only touches
-// pizza_swipe_sessions/napoli-2027/swipes.
+// Public Firebase Web config (access is enforced by firestore.rules + Firebase Auth).
 const firebaseConfig = {
   apiKey: "AIzaSyCqyeTkKCnH1o4nxWEW1PmD8d2CMOASU5I",
   authDomain: "napoli-map-davej91.firebaseapp.com",
@@ -19,9 +18,10 @@ const firebaseConfig = {
   appId: "1:1026927478270:web:c25cab93a2a6a7f20fecaf",
 };
 
-export const SWIPES_PATH = ["pizza_swipe_sessions", "napoli-2027", "swipes"] as const;
-
 const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 
 function createDb(): Firestore {
   try {

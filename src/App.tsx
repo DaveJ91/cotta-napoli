@@ -1,22 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
+import { AccountRoomSheet } from "./components/AccountRoomSheet";
 import { ControlPills } from "./components/ControlPills";
 import { FlameIcon } from "./components/FlameIcon";
-import { FlagIcon, HeartIcon, StarIcon, UndoIcon, XIcon } from "./components/Icons";
+import { FlagIcon, HeartIcon, MoonIcon, StarIcon, SunIcon, UndoIcon, XIcon } from "./components/Icons";
 import { PizzaInspectSheet } from "./components/PizzaInspectSheet";
 import { ReactionBurst, type BurstEvent } from "./components/ReactionBurst";
 import { GoldSheet, LikeLockSheet, ReportSheet } from "./components/Sheets";
 import { SwipeCard, type ExitIntent, type SwipeCardHandle } from "./components/SwipeCard";
 import {
-  USER_SWITCH_LABEL,
   get,
   isYes,
   mustEatCount,
-  other,
   telemetryFor,
+  type Participant,
   type Telemetry,
   type TelemetryMap,
 } from "./lib/analysis";
+import { useAuth } from "./lib/auth";
 import { useCottaCatalog } from "./lib/catalog";
 import { DECK_FILTERS, buildDeck, randomShuffleSeed, type DeckFilter } from "./lib/deck";
 import { MUST_EAT_LIMIT, fmtCountdown, likePacing } from "./lib/pacing";
@@ -28,15 +29,17 @@ import {
   undoReaction,
 } from "./lib/reactions";
 import {
-  DATA_BACKEND,
-  clearCottaStorage,
-  swipeKey,
+  generateRoomCode,
+  readRoomFromUrl,
+  roomShareUrl,
+  useTripRoom,
+  writeRoomToUrl,
+} from "./lib/rooms";
+import {
   useLocalState,
   useSwipeStore,
   type Decision,
   type Swipe,
-  type SwipeMap,
-  type UserId,
 } from "./lib/store";
 import { useTripLogStore } from "./lib/tripStore";
 
@@ -44,18 +47,11 @@ const MatchesView = lazy(() => import("./components/MatchesView").then((m) => ({
 const TasteView = lazy(() => import("./components/TasteView").then((m) => ({ default: m.TasteView })));
 
 type Tab = "deck" | "matches" | "taste";
-type Profile = UserId | "guest";
-
-const GUEST_LINK = "https://davej91.github.io/cotta-napoli/?mode=guest";
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 interface HistoryEntry {
   pizzaId: string;
   previous?: Swipe;
-}
-
-function swipeGuestKey(pizzaId: string) {
-  return swipeKey("david", pizzaId);
 }
 
 function buzz(pattern: number | number[]) {
@@ -66,28 +62,73 @@ function buzz(pattern: number | number[]) {
   }
 }
 
-export default function App() {
-  const urlGuest = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "guest";
-  const [storedProfile, setStoredProfile] = useLocalState<Profile>("cotta.user", "david");
-  const profile: Profile = urlGuest ? "guest" : storedProfile === "guest" ? "david" : storedProfile;
-  const guest = profile === "guest";
-  const user: UserId = profile === "ale" ? "ale" : "david";
-
-  const { pizzas, pizzaById, quips, source: catalogSource } = useCottaCatalog();
-  const { swipes, putSwipe, removeSwipe, resetAll, sync, pendingCount } = useSwipeStore(!guest);
-  const { eaten, toggleEaten, updateEaten, resetTripLogs } = useTripLogStore(
-    !guest,
-    guest ? "cotta.guest.eaten.v1" : undefined,
+function GoogleMarkSmall() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95Z"
+      />
+    </svg>
   );
-  const [guestSwipes, setGuestSwipes] = useLocalState<SwipeMap>("cotta.guest.swipes", {});
-  const [guestLap, setGuestLap] = useLocalState<{ seen: string[]; loops: number }>("cotta.guest.lap", {
-    seen: [],
-    loops: 0,
+}
+
+export default function App() {
+  const { user, busy: authBusy, error: authError, clearError, signInWithGoogle, signOut } = useAuth();
+  const [storedRoomId, setStoredRoomId] = useLocalState<string | null>("cotta.room.v1", null);
+  const [urlRoomOnMount] = useState<string | null>(() => readRoomFromUrl());
+  const roomId = urlRoomOnMount ?? storedRoomId;
+  const activeRoomId = user ? roomId : null;
+
+  useEffect(() => {
+    if (urlRoomOnMount && urlRoomOnMount !== storedRoomId) {
+      setStoredRoomId(urlRoomOnMount);
+    }
+  }, [urlRoomOnMount, storedRoomId, setStoredRoomId]);
+
+  const { members, roomName, leaveMember } = useTripRoom(activeRoomId, user);
+
+  const actorId = user ? user.uid : "local";
+  const scopeId = user ? (activeRoomId ? "room:" + activeRoomId + ":" + user.uid : "user:" + user.uid) : "local";
+
+  const me = useMemo<Participant>(
+    () => ({ id: actorId, label: user ? user.firstName : "You" }),
+    [actorId, user],
+  );
+
+  const partner = useMemo<Participant | null>(() => {
+    if (!activeRoomId || !user) return null;
+    const otherMember = members.find((m) => m.uid !== user.uid);
+    if (!otherMember) return null;
+    return { id: otherMember.uid, label: otherMember.displayName };
+  }, [activeRoomId, user, members]);
+
+  const { pizzas, pizzaById, quips } = useCottaCatalog();
+  const { swipes, putSwipe, removeSwipe, resetMySwipes, sync, pendingCount } = useSwipeStore({
+    uid: user?.uid ?? null,
+    roomId: activeRoomId,
   });
-  const [lap, setLap] = useLocalState<Record<string, { seen: string[]; loops: number }>>("cotta.lap", {});
-  const [savedBlind, setBlind] = useLocalState<boolean>("cotta.blind", true);
-  const [guestBlind, setGuestBlind] = useLocalState<boolean>("cotta.guest.blind", true);
-  const blind = guest ? guestBlind : savedBlind;
+  const { eaten, toggleEaten, updateEaten, resetTripLogs } = useTripLogStore(user?.uid ?? null);
+
+  const [lapsByScope, setLapsByScope] = useLocalState<Record<string, { seen: string[]; loops: number }>>(
+    "cotta.laps.v2",
+    {},
+  );
+  const [unmatchedByScope, setUnmatchedByScope] = useLocalState<Record<string, string[]>>("cotta.unmatched.v2", {});
+  const [telemetryMap, setTelemetryMap] = useLocalState<TelemetryMap>("cotta.telemetry.v2", {});
+  const [blind, setBlind] = useLocalState<boolean>("cotta.blind", true);
   const [theme, setTheme] = useLocalState<"light" | "dark">("cotta.theme", "light");
   const dark = theme === "dark";
 
@@ -104,9 +145,7 @@ export default function App() {
   const [deckFilter, setDeckFilter] = useState<DeckFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [shuffleSeeds, setShuffleSeeds] = useState<Record<string, string>>(() => ({
-    david: randomShuffleSeed(),
-    ale: randomShuffleSeed(),
-    guest: randomShuffleSeed(),
+    local: randomShuffleSeed(),
   }));
 
   const [tab, setTab] = useState<Tab>("deck");
@@ -117,17 +156,12 @@ export default function App() {
   const [goldOpen, setGoldOpen] = useState(false);
   const [lockOpen, setLockOpen] = useState(false);
   const [inspectOpen, setInspectOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [savedUnmatched, setSavedUnmatched] = useLocalState<string[]>("cotta.unmatched", []);
-  const [guestUnmatched, setGuestUnmatched] = useLocalState<string[]>("cotta.guest.unmatched", []);
-  const unmatched = guest ? guestUnmatched : savedUnmatched;
   const [breakup, setBreakup] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
   const [reactionBurst, setReactionBurst] = useState<BurstEvent | null>(null);
   const [ovenThump, setOvenThump] = useState(false);
-  const [savedTelemetry, setSavedTelemetry] = useLocalState<TelemetryMap>("cotta.telemetry", {});
-  const [guestTelemetry, setGuestTelemetry] = useLocalState<TelemetryMap>("cotta.guest.telemetry", {});
-  const telemetryMap = guest ? guestTelemetry : savedTelemetry;
   const [exitIntents, setExitIntents] = useState<Record<string, ExitIntent>>({});
   const [restoredId, setRestoredId] = useState<string | null>(null);
 
@@ -170,40 +204,48 @@ export default function App() {
     };
   }, []);
 
+  // Reset undo stack and commit lock when switching account or room scope.
+  useEffect(() => {
+    committedCardKey.current = null;
+    setHistory([]);
+    streak.current = { left: 0, yes: 0 };
+  }, [scopeId]);
+
   const bumpTelemetry = useCallback(
     (who: string, fn: (t: Telemetry) => Telemetry) => {
-      if (guest) setGuestTelemetry((prev) => ({ ...prev, [who]: fn(telemetryFor(prev, who)) }));
-      else setSavedTelemetry((prev) => ({ ...prev, [who]: fn(telemetryFor(prev, who)) }));
+      setTelemetryMap((prev) => ({ ...prev, [who]: fn(telemetryFor(prev, who)) }));
     },
-    [guest, setGuestTelemetry, setSavedTelemetry],
+    [setTelemetryMap],
   );
 
-  const actor = guest ? "guest" : user;
-  const partner = other(user);
-  const lapState = useMemo(
-    () => (guest ? guestLap : (lap[actor] ?? { seen: [], loops: 0 })),
-    [guest, guestLap, lap, actor],
-  );
-  const shuffleSeed = shuffleSeeds[actor] ?? shuffleSeeds.guest;
-  const activeFilter: DeckFilter = guest && deckFilter === "partner" ? "all" : deckFilter;
+  const lapState = useMemo(() => lapsByScope[scopeId] ?? { seen: [], loops: 0 }, [lapsByScope, scopeId]);
+  const unmatched = useMemo(() => unmatchedByScope[scopeId] ?? [], [unmatchedByScope, scopeId]);
+
+  const shuffleSeed = useMemo(() => {
+    if (shuffleSeeds[scopeId]) return shuffleSeeds[scopeId];
+    return shuffleSeeds.local;
+  }, [shuffleSeeds, scopeId]);
+
+  const activeFilter: DeckFilter = !partner && deckFilter === "partner" ? "all" : deckFilter;
 
   const partnerYesIds = useMemo(() => {
-    if (guest) return new Set<string>();
+    if (!partner) return new Set<string>();
     const ids = new Set<string>();
     for (const p of pizzas) {
-      if (isYes(get(swipes, partner, p.id))) ids.add(p.id);
+      if (isYes(get(swipes, partner.id, p.id))) ids.add(p.id);
     }
     return ids;
-  }, [guest, pizzas, swipes, partner]);
+  }, [partner, pizzas, swipes]);
 
   const mySwipes = useMemo(
-    () => (guest ? Object.values(guestSwipes) : Object.values(swipes).filter((s) => s.user === user)),
-    [guest, guestSwipes, swipes, user],
+    () => Object.values(swipes).filter((s) => s.user === actorId),
+    [swipes, actorId],
   );
   const mySwipesRef = useRef<Swipe[]>(mySwipes);
   useEffect(() => {
     mySwipesRef.current = mySwipes;
   }, [mySwipes]);
+
   const effectiveSeenIds = useMemo(() => {
     if (lapState.loops > 0) return lapState.seen;
     const merged = new Set(lapState.seen);
@@ -212,14 +254,14 @@ export default function App() {
   }, [lapState.loops, lapState.seen, mySwipes]);
 
   const partnerCatchupCount = useMemo(() => {
-    if (guest) return 0;
+    if (!partner) return 0;
     const seen = new Set(effectiveSeenIds);
     let n = 0;
     for (const id of partnerYesIds) {
       if (!seen.has(id)) n += 1;
     }
     return n;
-  }, [guest, effectiveSeenIds, partnerYesIds]);
+  }, [partner, effectiveSeenIds, partnerYesIds]);
 
   const deck = useMemo(
     () =>
@@ -227,20 +269,20 @@ export default function App() {
         pizzas,
         seenIds: effectiveSeenIds,
         filter: activeFilter,
-        seedKey: actor + ":" + lapState.loops + ":" + shuffleSeed,
+        seedKey: scopeId + ":" + lapState.loops + ":" + shuffleSeed,
         partnerYesIds,
       }),
-    [pizzas, effectiveSeenIds, lapState.loops, activeFilter, actor, shuffleSeed, partnerYesIds],
+    [pizzas, effectiveSeenIds, lapState.loops, activeFilter, scopeId, shuffleSeed, partnerYesIds],
   );
   const current = deck[0];
 
-  // Live drag MotionValues shared with cards behind and bottom action buttons (zero React state).
   const dragProgress = useMotionValue(0);
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
   const passScale = useTransform(dragX, [-130, -24, 0], [1.16, 1.03, 1]);
   const eatScale = useTransform(dragX, [0, 24, 130], [1, 1.03, 1.18]);
   const mustScale = useTransform(dragY, [-120, -24, 0], [1.2, 1.04, 1]);
+
   const upcomingPhotos = deck
     .slice(1, 4)
     .map((p) => p.photo)
@@ -255,16 +297,12 @@ export default function App() {
   }, [upcomingPhotos]);
 
   const doneCount = Math.min(effectiveSeenIds.length, pizzas.length);
-  const mustEats = guest
-    ? Object.values(guestSwipes).filter((s) => s.decision === "up").length
-    : mustEatCount(swipes, user, pizzas);
+  const mustEats = mustEatCount(swipes, actorId, pizzas);
 
   const pacing = useMemo(() => likePacing(mySwipes, now), [mySwipes, now]);
   const likesLocked = pacing.locked;
   const showLockSheet = lockOpen && likesLocked;
 
-  // Only tick every second while the lock countdown sheet is visible.
-  // Otherwise schedule a single timeout for when the oldest active like rolls off the 12-hour window.
   useEffect(() => {
     if (showLockSheet) {
       const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -279,13 +317,13 @@ export default function App() {
 
   useEffect(() => {
     shownAt.current = Date.now();
-  }, [current?.id, user]);
+  }, [current?.id, scopeId]);
 
   const commitSwipe = useCallback(
     (decision: Decision, velocity?: { x: number; y: number }) => {
       if (!current) return;
       const pizza = current;
-      const cardKey = actor + "_" + lapState.loops + "_" + shuffleSeed + "_" + pizza.id;
+      const cardKey = scopeId + "_" + lapState.loops + "_" + shuffleSeed + "_" + pizza.id;
       if (committedCardKey.current === cardKey) return;
       const ts = Date.now();
       const liveList = mySwipesRef.current;
@@ -311,9 +349,9 @@ export default function App() {
       setRestoredId(null);
       const elapsed = shownAt.current ? ts - shownAt.current : 200;
       const dwellMs = Math.max(200, elapsed);
-      const previous = guest ? guestSwipes[swipeGuestKey(pizza.id)] : get(swipes, user, pizza.id);
+      const previous = get(swipes, actorId, pizza.id);
       const nextRecord: Swipe = {
-        user: guest ? "david" : user,
+        user: actorId,
         pizzaId: pizza.id,
         decision,
         dwellMs,
@@ -321,33 +359,23 @@ export default function App() {
         createdAt: previous?.createdAt ?? ts,
         updatedAt: ts,
       };
-      // Synchronously update ref so rapid keyboard/button presses cannot sneak past 10-like or 3-Must-Eat caps.
       mySwipesRef.current = [...liveList.filter((s) => s.pizzaId !== pizza.id), nextRecord];
-      if (guest) {
-        const key = swipeGuestKey(pizza.id);
-        setGuestSwipes((prev) => ({
-          ...prev,
-          [key]: nextRecord,
-        }));
-      } else {
-        putSwipe({ user, pizzaId: pizza.id, decision, dwellMs, blindMode: blind });
-      }
+      putSwipe({ user: actorId, pizzaId: pizza.id, decision, dwellMs, blindMode: blind });
+
       if (decision === "right" || decision === "up") {
-        if (guest) setGuestUnmatched((prev) => (prev.includes(pizza.id) ? prev.filter((id) => id !== pizza.id) : prev));
-        else setSavedUnmatched((prev) => (prev.includes(pizza.id) ? prev.filter((id) => id !== pizza.id) : prev));
-      }
-      setNow(ts);
-      const advanceLap = (cur: { seen: string[]; loops: number }) => {
-        const seen = cur.seen.includes(pizza.id) ? cur.seen : [...cur.seen, pizza.id];
-        return { seen, loops: cur.loops };
-      };
-      if (guest) setGuestLap((cur) => advanceLap(cur));
-      else {
-        setLap((prev) => {
-          const cur = prev[actor] ?? { seen: [], loops: 0 };
-          return { ...prev, [actor]: advanceLap(cur) };
+        setUnmatchedByScope((prev) => {
+          const cur = prev[scopeId] ?? [];
+          if (!cur.includes(pizza.id)) return prev;
+          return { ...prev, [scopeId]: cur.filter((id) => id !== pizza.id) };
         });
       }
+
+      setNow(ts);
+      setLapsByScope((prev) => {
+        const cur = prev[scopeId] ?? { seen: [], loops: 0 };
+        const seen = cur.seen.includes(pizza.id) ? cur.seen : [...cur.seen, pizza.id];
+        return { ...prev, [scopeId]: { seen, loops: cur.loops } };
+      });
       setHistory((h) => [...h, { pizzaId: pizza.id, previous }]);
 
       const revealLines =
@@ -360,28 +388,37 @@ export default function App() {
         streak.current.yes += 1;
         streak.current.left = 0;
       }
-      bumpTelemetry(actor, (t) => {
+      bumpTelemetry(actorId, (t) => {
         if (decision === "left") {
           const curPassStreak = t.curPassStreak + 1;
-          return { ...t, curPassStreak, curYesStreak: 0, longestPassStreak: Math.max(t.longestPassStreak, curPassStreak) };
+          return {
+            ...t,
+            curPassStreak,
+            curYesStreak: 0,
+            longestPassStreak: Math.max(t.longestPassStreak, curPassStreak),
+          };
         }
         const curYesStreak = t.curYesStreak + 1;
-        return { ...t, curYesStreak, curPassStreak: 0, longestYesStreak: Math.max(t.longestYesStreak, curYesStreak) };
+        return {
+          ...t,
+          curYesStreak,
+          curPassStreak: 0,
+          longestYesStreak: Math.max(t.longestYesStreak, curYesStreak),
+        };
       });
       const pick = (pool: string[]) => {
         const linePick = pool[quipCursor.current % pool.length];
         quipCursor.current += 1;
         return linePick;
       };
-      const partnerSwipe = guest ? undefined : get(swipes, partner, pizza.id);
+      const partnerSwipe = partner ? get(swipes, partner.id, pizza.id) : undefined;
       const mine = decision === "right" || decision === "up";
-      const mutualMatch = !guest && mine && isYes(partnerSwipe);
+      const mutualMatch = Boolean(partner && mine && isYes(partnerSwipe));
       const reaction = evaluateSwipeReaction({
         pizza,
         decision,
         blind,
-        guest,
-        partner,
+        partnerName: partner?.label,
         partnerSwipe,
         passStreak: streak.current.left,
         yesStreak: streak.current.yes,
@@ -431,18 +468,13 @@ export default function App() {
       pizzas,
       quips,
       swipes,
-      user,
+      actorId,
+      scopeId,
       blind,
       putSwipe,
       partner,
-      guest,
-      guestSwipes,
-      setGuestSwipes,
-      setGuestLap,
-      setGuestUnmatched,
-      setSavedUnmatched,
-      actor,
-      setLap,
+      setUnmatchedByScope,
+      setLapsByScope,
       effectiveSeenIds,
       lapState.seen,
       lapState.loops,
@@ -476,44 +508,31 @@ export default function App() {
   const undo = useCallback(() => {
     const last = history[history.length - 1];
     if (!last) return;
-    if (guest) {
-      const key = swipeGuestKey(last.pizzaId);
-      setGuestSwipes((prev) => {
-        const next = { ...prev };
-        if (last.previous) next[key] = last.previous;
-        else delete next[key];
-        return next;
-      });
-    } else if (last.previous) {
+    if (last.previous) {
       const { createdAt: _c, updatedAt: _u, ...rest } = last.previous;
       void _c;
       void _u;
       putSwipe(rest);
     } else {
-      removeSwipe(user, last.pizzaId);
+      removeSwipe(actorId, last.pizzaId);
     }
-    if (guest) {
-      setGuestLap((cur) => ({ ...cur, seen: cur.seen.filter((id) => id !== last.pizzaId) }));
-    } else {
-      setLap((prev) => {
-        const cur = prev[actor] ?? { seen: [], loops: 0 };
-        return { ...prev, [actor]: { ...cur, seen: cur.seen.filter((id) => id !== last.pizzaId) } };
-      });
-    }
+    setLapsByScope((prev) => {
+      const cur = prev[scopeId] ?? { seen: [], loops: 0 };
+      return { ...prev, [scopeId]: { ...cur, seen: cur.seen.filter((id) => id !== last.pizzaId) } };
+    });
     setHistory((h) => h.slice(0, -1));
     committedCardKey.current = null;
     setRestoredId(last.pizzaId);
     streak.current = { left: 0, yes: 0 };
     undoCount.current += 1;
-    bumpTelemetry(actor, (t) => ({ ...t, undos: t.undos + 1, curYesStreak: 0, curPassStreak: 0 }));
+    bumpTelemetry(actorId, (t) => ({ ...t, undos: t.undos + 1, curYesStreak: 0, curPassStreak: 0 }));
     showToast("Undo #" + undoCount.current, undoReaction(undoCount.current), "left", 2800);
     buzz(8);
-  }, [history, guest, putSwipe, removeSwipe, user, actor, setLap, setGuestLap, setGuestSwipes, bumpTelemetry, showToast]);
+  }, [history, putSwipe, removeSwipe, actorId, scopeId, setLapsByScope, bumpTelemetry, showToast]);
 
   const handleToggleBlind = useCallback(() => {
     const next = !blind;
-    if (guest) setGuestBlind(next);
-    else setBlind(next);
+    setBlind(next);
     if (!next && inspectOpen && current) {
       showNotice(peekBlindReaction(current.id), 2800);
       return;
@@ -521,7 +540,7 @@ export default function App() {
     const pool = next ? quips.blindOn : quips.blindOff;
     showNotice(pool[quipCursor.current % pool.length], 2400);
     quipCursor.current += 1;
-  }, [blind, guest, inspectOpen, current, quips.blindOn, quips.blindOff, setBlind, setGuestBlind, showNotice]);
+  }, [blind, inspectOpen, current, quips.blindOn, quips.blindOff, setBlind, showNotice]);
 
   const handleCrustZoom = useCallback(() => {
     const msg = crustZoomReaction(zoomCount.current);
@@ -529,9 +548,8 @@ export default function App() {
     showNotice(msg, 2300);
   }, [showNotice]);
 
-  // Desktop keyboard shortcuts on the Swipe deck (disabled when any modal/sheet or input is active).
   useEffect(() => {
-    if (tab !== "deck" || reportOpen || goldOpen || showLockSheet || inspectOpen) return;
+    if (tab !== "deck" || reportOpen || goldOpen || showLockSheet || inspectOpen || accountOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -559,74 +577,45 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [tab, reportOpen, goldOpen, showLockSheet, inspectOpen, press, undo, handleToggleBlind, current]);
+  }, [tab, reportOpen, goldOpen, showLockSheet, inspectOpen, accountOpen, press, undo, handleToggleBlind, current]);
 
   const handleReshuffle = () => {
-    setShuffleSeeds((prev) => ({ ...prev, [actor]: randomShuffleSeed() }));
+    setShuffleSeeds((prev) => ({ ...prev, [scopeId]: randomShuffleSeed() }));
     showNotice("Deck reshuffled. Fresh dough, new order.");
   };
 
   const startNewLap = () => {
     committedCardKey.current = null;
-    setShuffleSeeds((prev) => ({ ...prev, [actor]: randomShuffleSeed() }));
-    if (guest) {
-      setGuestLap((cur) => ({ seen: [], loops: cur.loops + 1 }));
-    } else {
-      setLap((prev) => {
-        const cur = prev[actor] ?? { seen: [], loops: 0 };
-        return { ...prev, [actor]: { seen: [], loops: cur.loops + 1 } };
-      });
-    }
+    setShuffleSeeds((prev) => ({ ...prev, [scopeId]: randomShuffleSeed() }));
+    setLapsByScope((prev) => {
+      const cur = prev[scopeId] ?? { seen: [], loops: 0 };
+      return { ...prev, [scopeId]: { seen: [], loops: cur.loops + 1 } };
+    });
     showNotice(quips.loop[quipCursor.current % quips.loop.length], 2600);
     quipCursor.current += 1;
   };
 
-  const resetEverything = async () => {
+  const resetMine = async () => {
     committedCardKey.current = null;
-    if (guest) {
-      await resetTripLogs();
-      setGuestSwipes({});
-      setGuestLap({ seen: [], loops: 0 });
-      setGuestUnmatched([]);
-      setGuestTelemetry({});
-      mySwipesRef.current = [];
-      setHistory([]);
-      setShuffleSeeds((prev) => ({ ...prev, guest: randomShuffleSeed() }));
-      setDeckFilter("all");
-      setToast(null);
-      setLockOpen(false);
-      setInspectOpen(false);
-      showNotice("Guest session cleared. Fresh deck.");
-      streak.current = { left: 0, yes: 0 };
-      shownAt.current = Date.now();
-      setExitIntents({});
-      setRestoredId(null);
-      setTab("deck");
-      return;
-    }
-    clearCottaStorage();
-    void Promise.race([
-      Promise.allSettled([resetAll(), resetTripLogs()]),
-      new Promise((res) => window.setTimeout(res, 8000)),
+    mySwipesRef.current = [];
+    await Promise.race([
+      Promise.allSettled([resetMySwipes(actorId), resetTripLogs()]),
+      new Promise((res) => window.setTimeout(res, 6000)),
     ]).catch(() => undefined);
-    setGuestSwipes({});
-    setGuestLap({ seen: [], loops: 0 });
-    setLap({});
-    setHistory([]);
-    setSavedUnmatched([]);
-    setGuestUnmatched([]);
-    setShuffleSeeds({
-      david: randomShuffleSeed(),
-      ale: randomShuffleSeed(),
-      guest: randomShuffleSeed(),
+    setLapsByScope((prev) => ({ ...prev, [scopeId]: { seen: [], loops: 0 } }));
+    setUnmatchedByScope((prev) => ({ ...prev, [scopeId]: [] }));
+    setTelemetryMap((prev) => {
+      const next = { ...prev };
+      delete next[actorId];
+      return next;
     });
+    setHistory([]);
+    setShuffleSeeds((prev) => ({ ...prev, [scopeId]: randomShuffleSeed() }));
     setDeckFilter("all");
-    setSavedTelemetry({});
-    setGuestTelemetry({});
     setToast(null);
     setLockOpen(false);
     setInspectOpen(false);
-    showNotice("All data cleared. Fresh deck.");
+    showNotice("Your swipes cleared. Fresh deck.");
     streak.current = { left: 0, yes: 0 };
     shownAt.current = Date.now();
     setExitIntents({});
@@ -634,36 +623,60 @@ export default function App() {
     setTab("deck");
   };
 
-  const shareGuestLink = async () => {
+  const handleCreateRoom = () => {
+    const code = generateRoomCode();
+    setStoredRoomId(code);
+    writeRoomToUrl(code);
+    showNotice("Trip Room " + code + " created.");
+  };
+
+  const handleJoinRoom = (code: string) => {
+    setStoredRoomId(code);
+    writeRoomToUrl(code);
+    showNotice("Joined Trip Room " + code + ".");
+  };
+
+  const handleLeaveRoom = async () => {
+    await leaveMember();
+    setStoredRoomId(null);
+    writeRoomToUrl(null);
+    showNotice("Back in Solo mode.");
+  };
+
+  const handleCopyInvite = async () => {
+    if (!roomId) return;
+    const url = roomShareUrl(roomId);
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Cotta", url: GUEST_LINK });
+        await navigator.share({ title: "Join my Cotta Trip Room (" + roomId + ")", url });
         return;
       }
     } catch {
       /* fall through to copy */
     }
     try {
-      await navigator.clipboard.writeText(GUEST_LINK);
-      showNotice("Guest link copied.");
+      await navigator.clipboard.writeText(url);
+      showNotice("Trip Room invite link copied.");
     } catch {
-      showNotice(GUEST_LINK);
+      showNotice(url);
     }
   };
 
   const handleGoldClick = () => {
     setGoldOpen(true);
-    bumpTelemetry(actor, (t) => ({ ...t, goldClicks: t.goldClicks + 1 }));
+    bumpTelemetry(actorId, (t) => ({ ...t, goldClicks: t.goldClicks + 1 }));
   };
 
-  const backendTag = DATA_BACKEND === "supabase" ? (catalogSource === "supabase" ? " (Postgres)" : " (Postgres cache)") : "";
-  const syncLabel =
-    sync === "live"
-      ? "Synced" + backendTag
+  const syncLabel = !user
+    ? "Saved locally in this browser"
+    : sync === "live"
+      ? activeRoomId
+        ? "Synced · Room " + activeRoomId
+        : "Synced to Google account"
       : sync === "offline"
-        ? "Offline, saved"
+        ? "Offline, saved locally"
         : sync === "local"
-          ? "Saved on this phone"
+          ? "Saved on this device"
           : "Connecting";
 
   return (
@@ -677,44 +690,41 @@ export default function App() {
           </div>
         </div>
         <div className="top-controls">
-          {!urlGuest && (
-            <div className="who" role="group" aria-label="Who is swiping">
-              {(["david", "ale"] as UserId[]).map((u) => (
-                <button
-                  key={u}
-                  type="button"
-                  className={"who-btn" + (profile === u ? " on" : "")}
-                  onClick={() => {
-                    setStoredProfile(u);
-                    setHistory([]);
-                    streak.current = { left: 0, yes: 0 };
-                  }}
-                  aria-pressed={profile === u}
-                >
-                  {profile === u && (
-                    <motion.span
-                      layoutId="who-pill-bg"
-                      className="who-pill-bg"
-                      transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="pill-label">{USER_SWITCH_LABEL[u]}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {guest && (
-            <div className="guest-controls">
-              <ControlPills
-                blind={blind}
-                dark={dark}
-                onGoldClick={handleGoldClick}
-                onToggleBlind={handleToggleBlind}
-                onToggleTheme={handleToggleTheme}
-              />
-            </div>
-          )}
+          <button
+            className={"theme-toggle" + (dark ? " on" : "")}
+            onClick={handleToggleTheme}
+            aria-pressed={dark}
+            aria-label={dark ? "Switch to Farina light theme" : "Switch to Basalto dark theme"}
+            title={dark ? "Farina light mode" : "Basalto dark mode"}
+            type="button"
+          >
+            {dark ? <SunIcon /> : <MoonIcon />}
+          </button>
+          <button
+            type="button"
+            className={"account-pill" + (user ? " signed-in" : "") + (activeRoomId ? " in-room" : "")}
+            onClick={() => setAccountOpen(true)}
+            aria-label={user ? "Account and Trip Room for " + user.displayName : "Sign in with Google"}
+          >
+            {user ? (
+              <>
+                {user.photoURL ? (
+                  <img className="account-avatar" src={user.photoURL} alt="" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="account-avatar account-initial" aria-hidden="true">
+                    {user.firstName.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <span className="account-name">{user.firstName}</span>
+                {activeRoomId && <span className="room-pill-tag">{activeRoomId}</span>}
+              </>
+            ) : (
+              <>
+                <GoogleMarkSmall />
+                <span>{roomId ? "Join " + roomId : "Sign in"}</span>
+              </>
+            )}
+          </button>
         </div>
       </header>
 
@@ -772,13 +782,17 @@ export default function App() {
                 aria-label={
                   likesLocked
                     ? "No likes left, locked for " + fmtCountdown((pacing.unlockAt ?? now) - now)
-                    : pacing.remaining + (pacing.remaining === 1 ? " like left" : " likes left") + " in this 12 hour window"
+                    : pacing.remaining +
+                      (pacing.remaining === 1 ? " like left" : " likes left") +
+                      " in this 12 hour window"
                 }
                 title={likesLocked ? "Likes are cold-fermenting" : "Likes left in this 12 hour window"}
               >
                 <span aria-hidden="true">♥</span>
                 <span className="likes-num">{likesLocked ? 0 : pacing.remaining}</span>
-                <span className="likes-word">{likesLocked ? " likes left" : pacing.remaining === 1 ? " like left" : " likes left"}</span>
+                <span className="likes-word">
+                  {likesLocked ? " likes left" : pacing.remaining === 1 ? " like left" : " likes left"}
+                </span>
               </button>
               <button
                 type="button"
@@ -790,15 +804,11 @@ export default function App() {
               >
                 {activeFilter === "all" ? "Filter" : activeFilter === "partner" ? "Partner" : activeFilter}
               </button>
-              {!guest && (
-                <ControlPills
-                  blind={blind}
-                  dark={dark}
-                  onGoldClick={handleGoldClick}
-                  onToggleBlind={handleToggleBlind}
-                  onToggleTheme={handleToggleTheme}
-                />
-              )}
+              <ControlPills
+                blind={blind}
+                onGoldClick={handleGoldClick}
+                onToggleBlind={handleToggleBlind}
+              />
             </div>
 
             {filtersOpen && (
@@ -806,8 +816,9 @@ export default function App() {
                 <button type="button" className="filter-pill shuffle-pill" onClick={handleReshuffle}>
                   Shuffle
                 </button>
-                {DECK_FILTERS.filter((f) => !(guest && f.id === "partner")).map((f) => {
+                {DECK_FILTERS.filter((f) => Boolean(partner) || f.id !== "partner").map((f) => {
                   const extra = f.id === "partner" && partnerCatchupCount > 0 ? " (" + partnerCatchupCount + ")" : "";
+                  const label = f.id === "partner" && partner ? partner.label + "'s picks" : f.label;
                   return (
                     <button
                       key={f.id}
@@ -816,7 +827,7 @@ export default function App() {
                       onClick={() => setDeckFilter(f.id)}
                       aria-pressed={activeFilter === f.id}
                     >
-                      {f.label}
+                      {label}
                       {extra}
                     </button>
                   );
@@ -839,8 +850,8 @@ export default function App() {
                   <h3>
                     {activeFilter === "all"
                       ? "All " + pizzas.length + " Margheritas judged!"
-                      : activeFilter === "partner"
-                        ? "Caught up with " + USER_SWITCH_LABEL[partner]
+                      : activeFilter === "partner" && partner
+                        ? "Caught up with " + partner.label
                         : "No unseen " + activeFilter + " pizzas left"}
                   </h3>
                   <p>
@@ -872,7 +883,7 @@ export default function App() {
                     .map((p, i) => ({ p, i }))
                     .reverse()
                     .map(({ p, i }) => {
-                      const cardKey = actor + "_" + lapState.loops + "_" + shuffleSeed + "_" + p.id;
+                      const cardKey = scopeId + "_" + lapState.loops + "_" + shuffleSeed + "_" + p.id;
                       return (
                         <SwipeCard
                           key={cardKey}
@@ -983,48 +994,83 @@ export default function App() {
           <Suspense fallback={<div className="page-loading">Heating the oven...</div>}>
             <MatchesView
               pizzas={pizzas}
-              pizzaById={pizzaById}
               chatPreviews={quips.chatPreviews}
-              swipes={guest ? guestSwipes : swipes}
-              guest={guest}
+              swipes={swipes}
+              me={me}
+              partner={partner}
+              roomId={activeRoomId}
+              signedIn={Boolean(user)}
               blind={blind}
               dark={dark}
               unmatched={unmatched}
               eaten={eaten}
+              onOpenRoom={() => setAccountOpen(true)}
               onToggleEaten={toggleEaten}
               onUpdateEaten={updateEaten}
               onUnmatch={(id) => {
                 const line = quips.unmatch[quipCursor.current % quips.unmatch.length];
                 quipCursor.current += 1;
                 showBreakup(line);
-                if (guest) setGuestUnmatched((prev) => (prev.includes(id) ? prev : [...prev, id]));
-                else setSavedUnmatched((prev) => (prev.includes(id) ? prev : [...prev, id]));
-                bumpTelemetry(actor, (t) => ({ ...t, unmatches: t.unmatches + 1 }));
+                setUnmatchedByScope((prev) => {
+                  const cur = prev[scopeId] ?? [];
+                  if (cur.includes(id)) return prev;
+                  return { ...prev, [scopeId]: [...cur, id] };
+                });
+                bumpTelemetry(actorId, (t) => ({ ...t, unmatches: t.unmatches + 1 }));
               }}
             />
           </Suspense>
         )}
+
         {tab === "taste" && (
           <Suspense fallback={<div className="page-loading">Reading the crust...</div>}>
             <TasteView
               pizzas={pizzas}
               pizzaById={pizzaById}
-              swipes={guest ? guestSwipes : swipes}
+              swipes={swipes}
               eaten={eaten}
-              guest={guest}
+              signedIn={Boolean(user)}
+              roomId={activeRoomId}
               dark={dark}
-              syncLabel={guest ? "Saved locally in this browser" : syncLabel}
-              pendingCount={guest ? 0 : pendingCount}
-              viewer={user}
+              syncLabel={syncLabel}
+              pendingCount={user ? pendingCount : 0}
+              me={me}
+              partner={partner}
               telemetry={telemetryMap}
-              laps={guest ? { guest: guestLap } : lap}
-              onReset={resetEverything}
-              onShare={shareGuestLink}
+              lapsDone={lapState.loops}
+              onReset={resetMine}
+              onOpenRoom={() => setAccountOpen(true)}
               onNotify={(msg) => showNotice(msg)}
             />
           </Suspense>
         )}
       </main>
+
+      <AnimatePresence>
+        {accountOpen && (
+          <AccountRoomSheet
+            key="account-room-sheet"
+            user={user}
+            authBusy={authBusy}
+            authError={authError}
+            roomId={roomId}
+            roomName={roomName}
+            members={members}
+            syncLabel={syncLabel}
+            onSignIn={signInWithGoogle}
+            onSignOut={async () => {
+              await signOut();
+              showNotice("Signed out. Swiping in local browser mode.");
+            }}
+            onClearError={clearError}
+            onCreateRoom={handleCreateRoom}
+            onJoinRoom={handleJoinRoom}
+            onLeaveRoom={handleLeaveRoom}
+            onCopyInvite={handleCopyInvite}
+            onClose={() => setAccountOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {inspectOpen && current && (
@@ -1050,7 +1096,7 @@ export default function App() {
             onClose={() => setReportOpen(false)}
             onSelect={() => {
               setReportOpen(false);
-              bumpTelemetry(actor, (t) => ({ ...t, reports: t.reports + 1 }));
+              bumpTelemetry(actorId, (t) => ({ ...t, reports: t.reports + 1 }));
               showNotice(quips.reportDone, 2600);
             }}
           />

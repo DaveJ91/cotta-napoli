@@ -1,6 +1,14 @@
 import { intelFor } from "../data/reviews";
-import { compareUsers, profileRoasts, rankMatches, soloAnalytics, userSwipes, type RateRow } from "./analysis";
-import type { SwipeMap, UserId } from "./store";
+import {
+  compareUsers,
+  profileRoasts,
+  rankMatches,
+  soloAnalytics,
+  userSwipes,
+  type Participant,
+  type RateRow,
+} from "./analysis";
+import type { SwipeMap } from "./store";
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -162,12 +170,17 @@ function topPreference(rows: readonly RateRow[]): { label: string; rate: number 
   return { label: seen[0].label, rate: seen[0].rate ?? 0 };
 }
 
-export async function shareMatchCard(
-  swipes: SwipeMap,
-  guest: boolean,
-  viewer: UserId,
+export async function shareMatchCard({
+  swipes,
+  me,
+  partner,
   dark = false,
-): Promise<"shared" | "downloaded"> {
+}: {
+  swipes: SwipeMap;
+  me: Participant;
+  partner?: Participant | null;
+  dark?: boolean;
+}): Promise<"shared" | "downloaded"> {
   try {
     await document.fonts?.ready;
   } catch {
@@ -185,8 +198,8 @@ export async function shareMatchCard(
 
   const serif = '"Newsreader", "Big Caslon", Baskerville, Georgia, serif';
   const sans = '"Outfit", "Avenir Next", "Helvetica Neue", Arial, sans-serif';
+  const isDuo = Boolean(partner);
 
-  // Story canvas background
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -195,7 +208,6 @@ export async function shareMatchCard(
   roundRect(ctx, 34, 34, W - 68, H - 68, 44);
   ctx.stroke();
 
-  // Brand header
   drawFlame(ctx, 74, 78, pal, 1.35);
   ctx.fillStyle = pal.ink;
   ctx.font = "italic 600 76px " + serif;
@@ -203,25 +215,24 @@ export async function shareMatchCard(
 
   ctx.fillStyle = pal.tomatoDeep;
   ctx.font = "700 21px " + sans;
-  ctx.fillText(guest ? "NAPOLI 2027 · GUEST TASTE DNA" : "NAPOLI 2027 · COUPLE TASTE DNA", 180, 168);
+  ctx.fillText(
+    isDuo && partner
+      ? ("NAPOLI · " + me.label + " & " + partner.label + " TASTE DNA").toUpperCase()
+      : "NAPOLI · MARGHERITA TASTE DNA",
+    180,
+    168,
+  );
 
-  const cmp = compareUsers(swipes);
-  const solo = soloAnalytics(guest ? Object.values(swipes) : userSwipes(swipes, viewer));
-  const ranked = rankMatches(swipes);
-  const mutual = [...ranked.double, ...ranked.super, ...ranked.both];
-  const topList = guest
-    ? Object.values(swipes)
-        .filter((s) => s.decision === "right" || s.decision === "up")
-        .sort((a, b) => (b.decision === "up" ? 1 : 0) - (a.decision === "up" ? 1 : 0))
-        .slice(0, 5)
-        .map((s) => ranked.double.concat(ranked.super, ranked.both, ranked.onesided).find((r) => r.pizza.id === s.pizzaId))
-        .filter((r): r is NonNullable<typeof r> => !!r)
-    : mutual.slice(0, 5);
+  const cmp = partner ? compareUsers(swipes, me, partner) : null;
+  const solo = soloAnalytics(userSwipes(swipes, me.id));
+  const ranked = rankMatches(swipes, me.id, partner?.id);
+  const topList = isDuo
+    ? [...ranked.double, ...ranked.super, ...ranked.both].slice(0, 5)
+    : [...ranked.super, ...ranked.both].slice(0, 5);
 
-  // 1. Hero Compatibility / Yes Rate panel
   drawCardPanel(ctx, 72, 208, W - 144, 286, pal, 36);
 
-  const heroNum = guest
+  const heroNum = !cmp
     ? solo.yesRate === null
       ? "-"
       : solo.yesRate + "%"
@@ -235,26 +246,26 @@ export async function shareMatchCard(
 
   ctx.fillStyle = pal.ink;
   ctx.font = "600 34px " + serif;
-  ctx.fillText(guest ? "Margherita yes rate" : "Crust agreement", 442, 288);
+  ctx.fillText(cmp ? "Crust agreement" : "Margherita yes rate", 442, 288);
 
   ctx.fillStyle = pal.ink2;
   ctx.font = "500 24px " + sans;
-  const heroSub = guest
+  const heroSub = !cmp
     ? solo.count + " Margheritas swiped · avg look " + (solo.avgDwell ? (solo.avgDwell / 1000).toFixed(1) + "s" : "-")
     : cmp.bothSeen
       ? "Agreed on " + cmp.agree + " of " + cmp.bothSeen + " shared blind swipes"
       : "Swipe the same Margheritas to unlock agreement";
   drawWrappedText(ctx, heroSub, 442, 330, 510, 34, 2);
 
-  const pills = guest
+  const pills = !cmp
     ? [
         "Swiped: " + solo.count,
         "Must eats: " + solo.mustCount + "/3",
         "Pass rate: " + (solo.passRate === null ? "-" : solo.passRate + "%"),
       ]
     : [
-        "David: " + (cmp.david.yesRate === null ? "-" : cmp.david.yesRate + "% yes"),
-        "Ale: " + (cmp.ale.yesRate === null ? "-" : cmp.ale.yesRate + "% yes"),
+        me.label + ": " + (cmp.meStats.yesRate === null ? "-" : cmp.meStats.yesRate + "% yes"),
+        cmp.partner.label + ": " + (cmp.partnerStats.yesRate === null ? "-" : cmp.partnerStats.yesRate + "% yes"),
         "Pickier: " + cmp.pickier,
       ];
 
@@ -270,15 +281,14 @@ export async function shareMatchCard(
     px += tw + 14;
   }
 
-  // 2. Top 5 Shortlist panel
   drawCardPanel(ctx, 72, 524, W - 144, 600, pal, 36);
   ctx.fillStyle = pal.gold;
   ctx.font = "700 21px " + sans;
-  ctx.fillText(guest ? "TOP 5 PICKS" : "TOP 5 MUTUAL MATCHES", 114, 578);
+  ctx.fillText(isDuo ? "TOP 5 MUTUAL MATCHES" : "TOP 5 PICKS", 114, 578);
 
   ctx.fillStyle = pal.ink;
   ctx.font = "600 42px " + serif;
-  ctx.fillText(guest ? "Your Napoli shortlist" : "Where you are eating first", 114, 626);
+  ctx.fillText(isDuo ? "Where you are eating first" : "Your Napoli shortlist", 114, 626);
 
   if (topList.length === 0) {
     ctx.fillStyle = pal.ink2;
@@ -308,8 +318,15 @@ export async function shareMatchCard(
         ry + 60,
       );
 
-      const badge =
-        row.tier === "double" ? "485°C Double" : row.tier === "super" ? "Super Match" : guest ? "Your Pick" : "Both Yes";
+      const badge = !isDuo
+        ? row.tier === "super"
+          ? "485°C Must Eat"
+          : "Would Fold"
+        : row.tier === "double"
+          ? "485°C Double"
+          : row.tier === "super"
+            ? "Super Match"
+            : "Both Yes";
       ctx.font = "700 17px " + sans;
       const bw = ctx.measureText(badge).width + 26;
       ctx.fillStyle = row.tier === "double" || row.tier === "super" ? pal.goldFill : pal.basil;
@@ -320,7 +337,6 @@ export async function shareMatchCard(
     });
   }
 
-  // 3. Visual Taste DNA panel (real observed traits)
   drawCardPanel(ctx, 72, 1154, W - 144, 364, pal, 36);
   ctx.fillStyle = pal.basil;
   ctx.font = "700 21px " + sans;
@@ -347,7 +363,6 @@ export async function shareMatchCard(
     ctx.font = "600 22px " + sans;
     ctx.fillText(item.top ? item.top.label : "Not enough swipes", 276, dy + 24);
 
-    // Progress bar well
     const barX = 560;
     const barW = 290;
     ctx.fillStyle = pal.well;
@@ -366,14 +381,12 @@ export async function shareMatchCard(
     ctx.fillText(item.top ? pct + "%" : "-", barX + barW + 20, dy + 25);
   });
 
-  // 4. Honest Assessment panel
   drawCardPanel(ctx, 72, 1548, W - 144, 240, pal, 36);
-  const roasts = profileRoasts(swipes);
   ctx.fillStyle = pal.tomatoDeep;
   ctx.font = "700 21px " + sans;
   ctx.fillText("HONEST ASSESSMENT", 114, 1602);
 
-  if (guest) {
+  if (!partner) {
     ctx.fillStyle = pal.ink;
     ctx.font = "600 36px " + serif;
     ctx.fillText(
@@ -393,6 +406,7 @@ export async function shareMatchCard(
       2,
     );
   } else {
+    const roasts = profileRoasts(swipes, me, partner);
     ctx.fillStyle = pal.ink;
     ctx.font = "600 36px " + serif;
     ctx.fillText(roasts[0].title + ": " + roasts[0].headline, 114, 1652);
@@ -401,7 +415,6 @@ export async function shareMatchCard(
     drawWrappedText(ctx, roasts[0].detail + " " + roasts[1].headline + ".", 114, 1696, W - 228, 32, 2);
   }
 
-  // Footer
   ctx.fillStyle = pal.ink2;
   ctx.font = "600 22px " + sans;
   ctx.textAlign = "center";
@@ -417,7 +430,7 @@ export async function shareMatchCard(
   try {
     if (navigator.canShare?.({ files: [file] }) && navigator.share) {
       await navigator.share({
-        title: "Cotta · Napoli 2027 Taste DNA",
+        title: "Cotta · Napoli Taste DNA",
         files: [file],
       });
       return "shared";

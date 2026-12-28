@@ -2005,3 +2005,276 @@ details.details-card > summary + * { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) {
   .deck.oven-thump, .reaction-burst { animation: none; display: none; }
 }
+
+/* ---------- Google OAuth Account Pill & Trip Room Sheet ---------- */
+.account-pill {
+  border: 0;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: var(--r-pill);
+  background: var(--surface-convex);
+  box-shadow: var(--neu-raised-sm);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  max-width: 220px;
+}
+.account-pill.signed-in {
+  padding: 0 11px 0 5px;
+}
+.account-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  box-shadow: var(--neu-raised-sm);
+}
+.account-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-tomato);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 12px;
+}
+.account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 86px;
+}
+.room-pill-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  color: var(--accent-tomato-deep);
+}
+@media (max-width: 390px) {
+  .account-pill { padding: 0 10px; font-size: 12.5px; gap: 6px; }
+  .account-pill.signed-in { padding: 0 9px 0 5px; }
+  .room-pill-tag { display: none; }
+}
+
+.account-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 86dvh;
+  overflow-y: auto;
+}
+.account-card,
+.room-card {
+  border-radius: var(--r-md);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.account-note,
+.room-hint {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.room-invite-banner {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+  background: var(--surface-convex);
+  box-shadow: var(--neu-raised-sm);
+  color: var(--text-primary);
+}
+.google-btn {
+  border: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: var(--surface-convex);
+  box-shadow: var(--neu-raised);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.google-btn:disabled { opacity: 0.65; cursor: progress; }
+.auth-error-banner {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--accent-tomato-deep);
+  background: var(--surface);
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+}
+.account-signed-in {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.account-avatar-lg {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  box-shadow: var(--neu-raised-sm);
+}
+.account-id-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.account-id-text strong {
+  font-size: 14px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-id-text span {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-signout {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.room-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.room-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.room-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 3px;
+}
+.room-code-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent-tomato-deep);
+}
+.room-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.room-member-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border-radius: var(--r-pill);
+  background: var(--surface-convex);
+  box-shadow: var(--neu-raised-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.room-member-pill img,
+.room-member-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--accent-tomato);
+  color: var(--on-accent);
+}
+.room-waiting {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.room-join-row {
+  display: flex;
+  gap: 8px;
+}
+.room-code-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 0 14px;
+  background: var(--surface);
+  box-shadow: var(--neu-inset-sm);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.room-code-input::placeholder {
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+.room-create-btn,
+.room-leave-btn {
+  width: 100%;
+}
+.matches-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.room-launch {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.room-cta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.room-cta-card .btn {
+  align-self: flex-start;
+}
