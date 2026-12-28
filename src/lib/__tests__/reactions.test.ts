@@ -10,8 +10,7 @@ describe("comedy reaction engine", () => {
       pizza: byId["crazy-pizza-margherita"],
       decision: "right",
       blind: true,
-      guest: false,
-      partner: "ale",
+      partnerName: "Sam",
       passStreak: 0,
       yesStreak: 1,
       swipeCount: 1,
@@ -25,8 +24,6 @@ describe("comedy reaction engine", () => {
       pizza: byId["michele-margherita"],
       decision: "left",
       blind: true,
-      guest: true,
-      partner: "ale",
       passStreak: 1,
       yesStreak: 0,
       swipeCount: 2,
@@ -35,15 +32,14 @@ describe("comedy reaction engine", () => {
     expect(res?.line).toContain("Julia Roberts");
   });
 
-  it("fires partner betrayal alert when passing on partner's Must Eat", () => {
+  it("fires partner betrayal alert using the partner's real display name", () => {
     const res = evaluateSwipeReaction({
       pizza: byId["starita-margherita"],
       decision: "left",
       blind: true,
-      guest: false,
-      partner: "ale",
+      partnerName: "Sam",
       partnerSwipe: {
-        user: "ale",
+        user: "uid_sam",
         pizzaId: "starita-margherita",
         decision: "up",
         dwellMs: 2000,
@@ -56,7 +52,7 @@ describe("comedy reaction engine", () => {
       swipeCount: 3,
     });
     expect(res?.tone).toBe("betrayal");
-    expect(res?.line).toContain("Ale");
+    expect(res?.line).toContain("Sam");
   });
 
   it("escalates undo, peek, zoom, and 5-streak reactions cleanly", () => {
@@ -70,8 +66,6 @@ describe("comedy reaction engine", () => {
       pizza: byId["acunzo-margherita"],
       decision: "left",
       blind: false,
-      guest: true,
-      partner: "ale",
       passStreak: 5,
       yesStreak: 0,
       swipeCount: 5,

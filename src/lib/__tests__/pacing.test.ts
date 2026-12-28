@@ -4,7 +4,7 @@ import type { Swipe } from "../store";
 
 function mkSwipe(pizzaId: string, decision: Swipe["decision"], updatedAt: number): Swipe {
   return {
-    user: "david",
+    user: "user1",
     pizzaId,
     decision,
     dwellMs: 1200,

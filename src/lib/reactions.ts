@@ -1,8 +1,8 @@
 import { historyFor } from "../data/history";
 import type { Pizza } from "../data/pizzas";
 import { intelFor } from "../data/reviews";
-import { USER_LABEL, isYes } from "./analysis";
-import type { Decision, Swipe, UserId } from "./store";
+import { isYes } from "./analysis";
+import type { Decision, Swipe } from "./store";
 
 export interface SwipeReaction {
   title?: string;
@@ -78,8 +78,7 @@ export interface EvaluateReactionArgs {
   pizza: Pizza;
   decision: Decision;
   blind: boolean;
-  guest: boolean;
-  partner: UserId;
+  partnerName?: string;
   partnerSwipe?: Swipe;
   passStreak: number;
   yesStreak: number;
@@ -94,8 +93,7 @@ export function evaluateSwipeReaction({
   pizza,
   decision,
   blind,
-  guest,
-  partner,
+  partnerName,
   partnerSwipe,
   passStreak,
   yesStreak,
@@ -119,27 +117,26 @@ export function evaluateSwipeReaction({
     };
   }
 
-  // 2. Couple betrayal drama (when partner already swiped the opposite!)
-  if (!guest && partnerSwipe) {
-    const pName = USER_LABEL[partner];
+  // 2. Couple / room betrayal drama (when partner already swiped the opposite!)
+  if (partnerName && partnerSwipe) {
     if (decision === "left" && partnerSwipe.decision === "up") {
       return {
         title: "Diplomatic Crisis",
-        line: "Oof. " + pName + " put a Must Eat on " + pizza.pizzeria + ". Enjoy the sofa tonight.",
+        line: "Oof. " + partnerName + " put a Must Eat on " + pizza.pizzeria + ". Enjoy the sofa tonight.",
         tone: "betrayal",
       };
     }
     if (decision === "up" && partnerSwipe.decision === "left") {
       return {
         title: "Plot Twist",
-        line: "You hit 485°C Must Eat, " + pName + " gave it a Cold Slice. Negotiation required.",
+        line: "You hit 485°C Must Eat, " + partnerName + " gave it a Cold Slice. Negotiation required.",
         tone: "betrayal",
       };
     }
     if (decision === "left" && isYes(partnerSwipe) && swipeCount % 2 === 0) {
       return {
         title: "House Divided",
-        line: pName + " swiped yes on " + pizza.pizzeria + ", you walked away. Napoli 2027 drama unlocked.",
+        line: partnerName + " swiped yes on " + pizza.pizzeria + ", you walked away. Trip drama unlocked.",
         tone: "betrayal",
       };
     }

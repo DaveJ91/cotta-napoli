@@ -3,11 +3,20 @@ import { AnimatePresence, motion } from "framer-motion";
 import { STYLE_LABEL, type Pizza } from "../data/pizzas";
 import { chatForWith } from "../data/quips";
 import { intelFor } from "../data/reviews";
-import { TIER_LABEL, TIER_NOTE, USER_LABEL, isYes, rankMatches, type RankedRow, type Tier } from "../lib/analysis";
+import {
+  SOLO_TIER_LABEL,
+  SOLO_TIER_NOTE,
+  TIER_LABEL,
+  TIER_NOTE,
+  rankMatches,
+  type Participant,
+  type RankedRow,
+  type Tier,
+} from "../lib/analysis";
 import { buildCrawlZones } from "../lib/crawls";
 import type { EatenMap } from "../lib/eaten";
 import { googleMapsUrl } from "../lib/links";
-import type { Swipe, SwipeMap, UserId } from "../lib/store";
+import type { Swipe, SwipeMap } from "../lib/store";
 import { MapPinIcon } from "./Icons";
 import { PizzaInspectSheet } from "./PizzaInspectSheet";
 
@@ -18,38 +27,23 @@ const TIERS: Tier[] = ["double", "super", "both", "onesided"];
 type EatenFilter = "all" | "todo" | "eaten";
 type MatchesMode = "list" | "map" | "crawls";
 
-function guestRank(swipes: SwipeMap, pizzaById: Record<string, Pizza>): Record<Tier, RankedRow[]> {
-  const out: Record<Tier, RankedRow[]> = {
-    double: [],
-    super: [],
-    both: [],
-    onesided: [],
-  };
-  for (const swipe of Object.values(swipes)) {
-    if (!isYes(swipe)) continue;
-    const pizza = pizzaById[swipe.pizzaId];
-    if (!pizza) continue;
-    const tier: Tier = swipe.decision === "up" ? "super" : "onesided";
-    out[tier].push({ pizza, tier, david: swipe, score: swipe.decision === "up" ? 3 : 2 });
-  }
-  return out;
-}
-
-function Badge({ user, s }: { user: UserId; s?: Swipe }) {
+function Badge({ label, s }: { label: string; s?: Swipe }) {
   const cls = !s ? "none" : s.decision === "up" ? "up" : s.decision === "right" ? "yes" : "no";
   return (
     <span className={"badge badge-" + cls}>
-      {USER_LABEL[user]}: {s ? (s.decision === "up" ? "★ Must Eat" : s.decision === "right" ? "♥ Yes" : "✕ Pass") : "not yet"}
+      {label}: {s ? (s.decision === "up" ? "★ Must Eat" : s.decision === "right" ? "♥ Yes" : "✕ Pass") : "not yet"}
     </span>
   );
 }
 
 export function MatchesView({
   pizzas,
-  pizzaById,
   chatPreviews,
   swipes,
-  guest,
+  me,
+  partner,
+  roomId,
+  signedIn,
   blind,
   dark = false,
   unmatched,
@@ -57,12 +51,15 @@ export function MatchesView({
   onUnmatch,
   onToggleEaten,
   onUpdateEaten,
+  onOpenRoom,
 }: {
   pizzas: Pizza[];
-  pizzaById: Record<string, Pizza>;
   chatPreviews?: string[];
   swipes: SwipeMap;
-  guest: boolean;
+  me: Participant;
+  partner: Participant | null;
+  roomId: string | null;
+  signedIn: boolean;
   blind: boolean;
   dark?: boolean;
   unmatched: string[];
@@ -70,6 +67,7 @@ export function MatchesView({
   onUnmatch: (id: string) => void;
   onToggleEaten: (id: string) => void;
   onUpdateEaten: (id: string, patch: { rating?: number; note?: string }) => void;
+  onOpenRoom: () => void;
 }) {
   const [mode, setMode] = useState<MatchesMode>("list");
   const [filter, setFilter] = useState<EatenFilter>("all");
@@ -77,7 +75,7 @@ export function MatchesView({
   const [inspectPizza, setInspectPizza] = useState<Pizza | null>(null);
 
   const visibleByTier = useMemo(() => {
-    const ranked = guest ? guestRank(swipes, pizzaById) : rankMatches(swipes, pizzas);
+    const ranked = rankMatches(swipes, me.id, partner?.id, pizzas);
     const hidden = new Set(unmatched);
     return {
       double: ranked.double.filter((row) => !hidden.has(row.pizza.id)),
@@ -85,7 +83,7 @@ export function MatchesView({
       both: ranked.both.filter((row) => !hidden.has(row.pizza.id)),
       onesided: ranked.onesided.filter((row) => !hidden.has(row.pizza.id)),
     };
-  }, [swipes, guest, unmatched, pizzas, pizzaById]);
+  }, [swipes, me.id, partner?.id, unmatched, pizzas]);
 
   const allShortlist = useMemo(() => TIERS.flatMap((t) => visibleByTier[t]), [visibleByTier]);
   const total = allShortlist.length;
@@ -111,20 +109,34 @@ export function MatchesView({
   const bracketCandidates = useMemo(() => allShortlist.map((r) => r.pizza), [allShortlist]);
   const crawlZones = useMemo(() => buildCrawlZones(allShortlist), [allShortlist]);
 
+  const tierLabels = partner ? TIER_LABEL : SOLO_TIER_LABEL;
+  const tierNotes = partner ? TIER_NOTE : SOLO_TIER_NOTE;
+
   return (
     <section className="page" aria-label="Matches">
       <div className="matches-head">
         <div>
           <h2 className="page-title">The Shortlist</h2>
           <p className="page-sub">
-            {guest ? "Your guest shortlist, saved locally in this browser." : "Ranked by how much you both wanted it. Names revealed."}
+            {partner
+              ? "Ranked by how much " + me.label + " and " + partner.label + " both wanted it. Names revealed."
+              : roomId && signedIn
+                ? "Room " + roomId + " is live. Share the invite link to match pizzas together."
+                : signedIn
+                  ? "Your synced Naples shortlist. Create a Trip Room anytime to match with someone."
+                  : "Your shortlist, saved locally in this browser. Names revealed."}
           </p>
         </div>
-        {total >= 2 && (
-          <button type="button" className="btn bracket-launch" onClick={() => setBracketOpen(true)}>
-            1v1 Bracket
+        <div className="matches-head-actions">
+          <button type="button" className="btn room-launch" onClick={onOpenRoom}>
+            {roomId && signedIn ? "Room " + roomId : "Trip Room"}
           </button>
-        )}
+          {total >= 2 && (
+            <button type="button" className="btn bracket-launch" onClick={() => setBracketOpen(true)}>
+              1v1 Bracket
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="matches-mode-tabs" role="tablist" aria-label="Shortlist view mode">
@@ -243,7 +255,9 @@ export function MatchesView({
           {total === 0 && <p className="empty">No yeses yet. Go swipe some Margheritas.</p>}
           {total > 0 && filteredTotal === 0 && (
             <p className="empty">
-              {filter === "eaten" ? "None ticked off in Napoli yet. Mark a match eaten once you visit." : "You ate every pizza on your shortlist. Respect."}
+              {filter === "eaten"
+                ? "None ticked off in Napoli yet. Mark a match eaten once you visit."
+                : "You ate every pizza on your shortlist. Respect."}
             </p>
           )}
 
@@ -251,8 +265,8 @@ export function MatchesView({
             filteredByTier[t].length ? (
               <div key={t} className="tier">
                 <div className="tier-head">
-                  <h3>{TIER_LABEL[t]}</h3>
-                  <span>{TIER_NOTE[t]}</span>
+                  <h3>{tierLabels[t]}</h3>
+                  <span>{tierNotes[t]}</span>
                 </div>
                 <ul className="rows">
                   {filteredByTier[t].map((row) => {
@@ -287,13 +301,13 @@ export function MatchesView({
                             </div>
                           </div>
                           <div className="badges">
-                            {guest ? (
-                              <span className="badge badge-yes">Your pick</span>
-                            ) : (
+                            {partner ? (
                               <>
-                                <Badge user="david" s={row.david} />
-                                <Badge user="ale" s={row.ale} />
+                                <Badge label={me.label} s={row.mine} />
+                                <Badge label={partner.label} s={row.theirs} />
                               </>
+                            ) : (
+                              <Badge label={me.label} s={row.mine} />
                             )}
                           </div>
                           <p className="chat-preview">{chatForWith(row.pizza.id, chatPreviews)}</p>
@@ -302,7 +316,11 @@ export function MatchesView({
                             <div className="eaten-panel">
                               <div className="eaten-rate-row">
                                 <span className="eaten-rate-label">Reality score</span>
-                                <div className="eaten-scores" role="group" aria-label={"Reality score for " + row.pizza.pizzeria}>
+                                <div
+                                  className="eaten-scores"
+                                  role="group"
+                                  aria-label={"Reality score for " + row.pizza.pizzeria}
+                                >
                                   {[6, 7, 8, 9, 10].map((score) => (
                                     <button
                                       key={score}
