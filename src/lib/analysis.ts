@@ -1,0 +1,552 @@
+import { PIZZAS, PIZZA_BY_ID, type MargheritaStyle, type Pizza } from "../data/pizzas";
+import { swipeKey, type Swipe, type SwipeMap, type UserId } from "./store";
+
+export const USERS: UserId[] = ["david", "ale"];
+export const USER_LABEL: Record<UserId, string> = { david: "David", ale: "Ale" };
+export const USER_SWITCH_LABEL: Record<UserId, string> = { david: "David", ale: "Ale, 27" };
+export const other = (u: UserId): UserId => (u === "david" ? "ale" : "david");
+
+export const isYes = (s?: Swipe) => !!s && (s.decision === "right" || s.decision === "up");
+const points = (s?: Swipe) => (!s ? 0 : s.decision === "up" ? 3 : s.decision === "right" ? 2 : 0);
+
+export function get(swipes: SwipeMap, user: UserId, pizzaId: string): Swipe | undefined {
+  return swipes[swipeKey(user, pizzaId)];
+}
+
+export function userSwipes(swipes: SwipeMap, user: UserId): Swipe[] {
+  return PIZZAS.map((p) => get(swipes, user, p.id)).filter((s): s is Swipe => !!s);
+}
+
+export function mustEatCount(swipes: SwipeMap, user: UserId): number {
+  return userSwipes(swipes, user).filter((s) => s.decision === "up").length;
+}
+
+export type Tier = "double" | "super" | "both" | "onesided";
+
+export interface RankedRow {
+  pizza: Pizza;
+  tier: Tier;
+  david?: Swipe;
+  ale?: Swipe;
+  score: number;
+}
+
+export const TIER_LABEL: Record<Tier, string> = {
+  double: "Double Must-Eat",
+  super: "Super Match",
+  both: "Both Swiped Right",
+  onesided: "One-Sided Cravings",
+};
+
+export const TIER_NOTE: Record<Tier, string> = {
+  double: "Both of you hit 485°C",
+  super: "One Must Eat, one yes",
+  both: "Two yeses, no doubt",
+  onesided: "Only one of you fell for it",
+};
+
+export function rankMatches(swipes: SwipeMap): Record<Tier, RankedRow[]> {
+  const out: Record<Tier, RankedRow[]> = { double: [], super: [], both: [], onesided: [] };
+  for (const pizza of PIZZAS) {
+    const d = get(swipes, "david", pizza.id);
+    const a = get(swipes, "ale", pizza.id);
+    const dy = isYes(d);
+    const ay = isYes(a);
+    if (!dy && !ay) continue;
+    let tier: Tier;
+    if (dy && ay) {
+      if (d!.decision === "up" && a!.decision === "up") tier = "double";
+      else if (d!.decision === "up" || a!.decision === "up") tier = "super";
+      else tier = "both";
+    } else {
+      tier = "onesided";
+    }
+    const score = points(d) + points(a) - Math.abs(points(d) - points(a)) * 0.1;
+    out[tier].push({ pizza, tier, david: d, ale: a, score });
+  }
+  for (const t of Object.keys(out) as Tier[]) {
+    out[t].sort((x, y) => y.score - x.score || x.pizza.pizzeria.localeCompare(y.pizza.pizzeria));
+  }
+  return out;
+}
+
+export interface Compat {
+  bothSeen: number;
+  agree: number;
+  pct: number | null;
+}
+
+export function compatibility(swipes: SwipeMap): Compat {
+  let bothSeen = 0;
+  let agree = 0;
+  for (const p of PIZZAS) {
+    const d = get(swipes, "david", p.id);
+    const a = get(swipes, "ale", p.id);
+    if (!d || !a) continue;
+    bothSeen++;
+    if (isYes(d) === isYes(a)) agree++;
+  }
+  return { bothSeen, agree, pct: bothSeen ? Math.round((agree / bothSeen) * 100) : null };
+}
+
+export interface StyleRow {
+  style: MargheritaStyle;
+  total: number;
+  davidYes: number;
+  davidSeen: number;
+  aleYes: number;
+  aleSeen: number;
+}
+
+export function styleBreakdown(swipes: SwipeMap): StyleRow[] {
+  const styles: MargheritaStyle[] = ["Classic", "Ruota di Carro", "Canotto", "Contemporary"];
+  return styles.map((style) => {
+    const cards = PIZZAS.filter((p) => p.style === style);
+    const row: StyleRow = { style, total: cards.length, davidYes: 0, davidSeen: 0, aleYes: 0, aleSeen: 0 };
+    for (const p of cards) {
+      const d = get(swipes, "david", p.id);
+      const a = get(swipes, "ale", p.id);
+      if (d) row.davidSeen++;
+      if (isYes(d)) row.davidYes++;
+      if (a) row.aleSeen++;
+      if (isYes(a)) row.aleYes++;
+    }
+    return row;
+  });
+}
+
+export interface Award {
+  title: string;
+  headline: string;
+  detail: string;
+  pizza?: Pizza;
+}
+
+export function awards(swipes: SwipeMap): Award[] {
+  const all = USERS.flatMap((u) => userSwipes(swipes, u));
+  const yeses = all.filter((s) => isYes(s) && s.dwellMs > 0);
+  const fastest = yeses.slice().sort((a, b) => a.dwellMs - b.dwellMs)[0];
+
+  let complicated: { pizza: Pizza; gap: number; d: Swipe; a: Swipe } | null = null;
+  for (const pizza of PIZZAS) {
+    const d = get(swipes, "david", pizza.id);
+    const a = get(swipes, "ale", pizza.id);
+    if (!d || !a) continue;
+    const gap = Math.abs(points(d) - points(a));
+    if (isYes(d) !== isYes(a) && (!complicated || gap > complicated.gap)) complicated = { pizza, gap, d, a };
+  }
+
+  const byPizzeria = new Map<string, { name: string; score: number; bothLiked: boolean; cards: Pizza[] }>();
+  for (const pizza of PIZZAS) {
+    const d = get(swipes, "david", pizza.id);
+    const a = get(swipes, "ale", pizza.id);
+    const e = byPizzeria.get(pizza.pizzeria) ?? { name: pizza.pizzeria, score: 0, bothLiked: false, cards: [] };
+    e.score += points(d) + points(a);
+    if (isYes(d) && isYes(a)) e.bothLiked = true;
+    e.cards.push(pizza);
+    byPizzeria.set(pizza.pizzeria, e);
+  }
+  const unanimous = [...byPizzeria.values()].filter((e) => e.bothLiked).sort((x, y) => y.score - x.score)[0];
+
+  const decisionWord = (s: Swipe) => (s.decision === "up" ? "Must Eat" : s.decision === "right" ? "Would Fold" : "Cold Slice");
+
+  return [
+    {
+      title: "Love at First Sight",
+      headline: fastest ? PIZZA_BY_ID[fastest.pizzaId]?.pizzeria ?? fastest.pizzaId : "Not yet",
+      detail: fastest
+        ? USER_LABEL[fastest.user] + " said yes in " + (fastest.dwellMs / 1000).toFixed(1) + "s. Fastest yes of the deck."
+        : "Swipe a few cards and the quickest yes wins.",
+      pizza: fastest ? PIZZA_BY_ID[fastest.pizzaId] : undefined,
+    },
+    {
+      title: "It's Complicated",
+      headline: complicated ? complicated.pizza.pizzeria : "No drama yet",
+      detail: complicated
+        ? "David: " + decisionWord(complicated.d) + ". Ale: " + decisionWord(complicated.a) + ". Biggest disagreement so far."
+        : "So far you two agree wherever you have both swiped.",
+      pizza: complicated?.pizza,
+    },
+    {
+      title: "Unanimous #1 Pizzeria",
+      headline: unanimous ? unanimous.name : "Still open",
+      detail: unanimous
+        ? "You both said yes here. Top combined score: " + unanimous.score + " points."
+        : "Needs one Margherita you both said yes to.",
+      pizza: unanimous?.cards[0],
+    },
+  ];
+}
+
+export interface Roast {
+  title: string;
+  headline: string;
+  detail: string;
+}
+
+export function profileRoasts(swipes: SwipeMap): Roast[] {
+  const stats = (u: UserId) => {
+    const list = userSwipes(swipes, u);
+    const yes = list.filter(isYes).length;
+    return { seen: list.length, yes, rate: list.length ? yes / list.length : 0 };
+  };
+  const d = stats("david");
+  const a = stats("ale");
+  let pickier: Roast;
+  if (!d.seen || !a.seen) {
+    pickier = { title: "Who's Pickier", headline: "Jury still out", detail: "Both of you need to swipe before anyone gets judged." };
+  } else if (Math.abs(d.rate - a.rate) < 0.05) {
+    pickier = {
+      title: "Who's Pickier",
+      headline: "Equally easy",
+      detail: "David said yes to " + Math.round(d.rate * 100) + "%, Ale to " + Math.round(a.rate * 100) + "%. Nobody is playing hard to get.",
+    };
+  } else {
+    const picky = d.rate < a.rate ? "David" : "Ale";
+    const easy = d.rate < a.rate ? "Ale" : "David";
+    pickier = {
+      title: "Who's Pickier",
+      headline: picky,
+      detail:
+        "David said yes to " + Math.round(d.rate * 100) + "% of cards, Ale to " + Math.round(a.rate * 100) + "%. " + easy + " would fold for almost anyone.",
+    };
+  }
+
+  const tall = (st: MargheritaStyle) => st === "Canotto" || st === "Ruota di Carro";
+  const bias = (u: UserId) => {
+    const list = userSwipes(swipes, u);
+    const tallCards = list.filter((s) => tall(PIZZA_BY_ID[s.pizzaId]?.style ?? "Classic"));
+    const lowCards = list.filter((s) => !tall(PIZZA_BY_ID[s.pizzaId]?.style ?? "Classic"));
+    const tallRate = tallCards.length ? tallCards.filter(isYes).length / tallCards.length : null;
+    const lowRate = lowCards.length ? lowCards.filter(isYes).length / lowCards.length : null;
+    return { tallRate, lowRate, gap: tallRate !== null && lowRate !== null ? tallRate - lowRate : null };
+  };
+  const bd = bias("david");
+  const ba = bias("ale");
+  const describe = (name: string, b: ReturnType<typeof bias>) => {
+    if (b.gap === null) return name + ": not enough data";
+    const pts = Math.round(b.gap * 100);
+    if (pts >= 20) return name + ": shamelessly into tall crusts (+" + pts + ")";
+    if (pts <= -20) return name + ": prefers them short (+" + -pts + " for low crusts)";
+    return name + ": refreshingly unbiased";
+  };
+  const shallow: Roast = {
+    title: "Crust Height Bias",
+    headline: "Unmeasured",
+    detail: describe("David", bd) + ". " + describe("Ale", ba) + ". Tall means Canotto or Ruota di Carro.",
+  };
+  if (bd.gap !== null || ba.gap !== null) {
+    const gd = bd.gap ?? -9;
+    const ga = ba.gap ?? -9;
+    if (Math.max(gd, ga) < 0.2 && Math.min(gd, ga) > -0.2) shallow.headline = "No height bias detected";
+    else if (gd >= ga) shallow.headline = gd >= 0.2 ? "David likes them tall" : "Ale likes them short";
+    else shallow.headline = ga >= 0.2 ? "Ale likes them tall" : "David likes them short";
+  }
+
+  return [pickier, shallow];
+}
+
+export function decisionLabel(s?: Swipe): string {
+  if (!s) return "Not swiped";
+  return s.decision === "up" ? "Must Eat" : s.decision === "right" ? "Would Fold" : "Cold Slice";
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+export function toCsv(swipes: SwipeMap): string {
+  const header = ["user", "pizzaId", "pizzeria", "neighbourhood", "style", "decision", "decisionLabel", "dwellMs", "blindMode", "createdAt", "updatedAt"];
+  const rows = Object.values(swipes)
+    .slice()
+    .sort((a, b) => a.updatedAt - b.updatedAt)
+    .map((s) => {
+      const p = PIZZA_BY_ID[s.pizzaId];
+      return [s.user, s.pizzaId, p?.pizzeria, p?.neighbourhood, p?.style, s.decision, decisionLabel(s), s.dwellMs, s.blindMode, new Date(s.createdAt).toISOString(), new Date(s.updatedAt).toISOString()];
+    });
+  return [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
+}
+
+export function toJson(swipes: SwipeMap): string {
+  const rows = Object.values(swipes)
+    .slice()
+    .sort((a, b) => a.updatedAt - b.updatedAt)
+    .map((s) => {
+      const p = PIZZA_BY_ID[s.pizzaId];
+      return { ...s, pizzeria: p?.pizzeria, neighbourhood: p?.neighbourhood, style: p?.style };
+    });
+  return JSON.stringify({ app: "Cotta", session: "napoli-2027", exportedAt: new Date().toISOString(), swipes: rows }, null, 2);
+}
+
+export function download(filename: string, text: string, mime: string) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ---------- V3 swipe analytics ---------- */
+
+export interface Telemetry {
+  undos: number;
+  reports: number;
+  goldClicks: number;
+  unmatches: number;
+  longestYesStreak: number;
+  longestPassStreak: number;
+  curYesStreak: number;
+  curPassStreak: number;
+}
+
+export const EMPTY_TELEMETRY: Telemetry = {
+  undos: 0,
+  reports: 0,
+  goldClicks: 0,
+  unmatches: 0,
+  longestYesStreak: 0,
+  longestPassStreak: 0,
+  curYesStreak: 0,
+  curPassStreak: 0,
+};
+
+export type TelemetryMap = Record<string, Telemetry>;
+
+export function telemetryFor(map: TelemetryMap, actor: string): Telemetry {
+  return { ...EMPTY_TELEMETRY, ...(map[actor] ?? {}) };
+}
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const pctOf = (n: number, d: number) => (d ? Math.round((n / d) * 100) : null);
+
+export interface RateRow {
+  label: string;
+  yes: number;
+  seen: number;
+  rate: number | null;
+}
+
+export interface ExtremeSwipe {
+  swipe: Swipe;
+  pizza?: Pizza;
+}
+
+export interface SoloAnalytics {
+  count: number;
+  yesCount: number;
+  mustCount: number;
+  passCount: number;
+  yesRate: number | null;
+  mustRate: number | null;
+  passRate: number | null;
+  avgDwell: number | null;
+  totalDwell: number;
+  dwellYes: number | null;
+  dwellNo: number | null;
+  dwellSuper: number | null;
+  fastest?: ExtremeSwipe;
+  slowest?: ExtremeSwipe;
+  impulse: number;
+  considered: number;
+  overthinking: number;
+  speed: number | null;
+  blindSeen: number;
+  blindYesRate: number | null;
+  revealedSeen: number;
+  revealedYesRate: number | null;
+  styles: RateRow[];
+  fermentation: RateRow[];
+  neighbourhoods: RateRow[];
+  longestYesRun: number;
+  longestPassRun: number;
+}
+
+function rateRow(label: string, list: Swipe[]): RateRow {
+  const yes = list.filter(isYes).length;
+  return { label, yes, seen: list.length, rate: pctOf(yes, list.length) };
+}
+
+export function soloAnalytics(list: Swipe[]): SoloAnalytics {
+  const count = list.length;
+  const yesCount = list.filter(isYes).length;
+  const mustCount = list.filter((s) => s.decision === "up").length;
+  const passCount = list.filter((s) => s.decision === "left").length;
+  const avgDwell = mean(list.map((s) => s.dwellMs));
+  const dwellOf = (f: (s: Swipe) => boolean) => mean(list.filter(f).map((s) => s.dwellMs));
+  const byDwell = list.slice().sort((a, b) => a.dwellMs - b.dwellMs);
+  const fastest = byDwell[0] ? { swipe: byDwell[0], pizza: PIZZA_BY_ID[byDwell[0].pizzaId] } : undefined;
+  const slow = byDwell[byDwell.length - 1];
+  const slowest = slow ? { swipe: slow, pizza: PIZZA_BY_ID[slow.pizzaId] } : undefined;
+
+  const blind = list.filter((s) => s.blindMode);
+  const revealed = list.filter((s) => !s.blindMode);
+
+  const styleGroups: { label: string; match: (st: MargheritaStyle) => boolean }[] = [
+    { label: "Classic", match: (st) => st === "Classic" },
+    { label: "Ruota di carro", match: (st) => st === "Ruota di Carro" },
+    { label: "Canotto", match: (st) => st === "Canotto" },
+    { label: "Contemporary", match: (st) => st === "Contemporary" },
+  ];
+  const styles = styleGroups.map((g) =>
+    rateRow(g.label, list.filter((s) => g.match(PIZZA_BY_ID[s.pizzaId]?.style ?? "Classic"))),
+  );
+
+  const fermentation = ([24, 36, 48, 72] as const).map((h) =>
+    rateRow(h + "h rise", list.filter((s) => PIZZA_BY_ID[s.pizzaId]?.age === h)),
+  );
+
+  const byHood = new Map<string, Swipe[]>();
+  for (const s of list) {
+    const hood = PIZZA_BY_ID[s.pizzaId]?.neighbourhood;
+    if (!hood) continue;
+    byHood.set(hood, [...(byHood.get(hood) ?? []), s]);
+  }
+  const neighbourhoods = [...byHood.entries()]
+    .map(([label, xs]) => rateRow(label, xs))
+    .filter((r) => r.seen >= 2)
+    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0) || b.seen - a.seen || a.label.localeCompare(b.label))
+    .slice(0, 3);
+
+  const chrono = list.slice().sort((a, b) => a.updatedAt - b.updatedAt);
+  let longestYesRun = 0;
+  let longestPassRun = 0;
+  let runYes = 0;
+  let runPass = 0;
+  for (const s of chrono) {
+    if (isYes(s)) {
+      runYes++;
+      runPass = 0;
+    } else {
+      runPass++;
+      runYes = 0;
+    }
+    longestYesRun = Math.max(longestYesRun, runYes);
+    longestPassRun = Math.max(longestPassRun, runPass);
+  }
+
+  return {
+    count,
+    yesCount,
+    mustCount,
+    passCount,
+    yesRate: pctOf(yesCount, count),
+    mustRate: pctOf(mustCount, count),
+    passRate: pctOf(passCount, count),
+    avgDwell,
+    totalDwell: list.reduce((a, s) => a + s.dwellMs, 0),
+    dwellYes: dwellOf((s) => s.decision === "right"),
+    dwellNo: dwellOf((s) => s.decision === "left"),
+    dwellSuper: dwellOf((s) => s.decision === "up"),
+    fastest,
+    slowest,
+    impulse: list.filter((s) => s.dwellMs < 1500).length,
+    considered: list.filter((s) => s.dwellMs >= 1500 && s.dwellMs <= 5000).length,
+    overthinking: list.filter((s) => s.dwellMs > 5000).length,
+    speed: avgDwell === null ? null : Math.max(0, Math.min(1, (12000 - avgDwell) / 11000)),
+    blindSeen: blind.length,
+    blindYesRate: pctOf(blind.filter(isYes).length, blind.length),
+    revealedSeen: revealed.length,
+    revealedYesRate: pctOf(revealed.filter(isYes).length, revealed.length),
+    styles,
+    fermentation,
+    neighbourhoods,
+    longestYesRun,
+    longestPassRun,
+  };
+}
+
+export function speedVerdict(a: SoloAnalytics): string {
+  if (a.avgDwell === null) return "No swipes yet. The timer is stretching.";
+  const s = a.avgDwell / 1000;
+  if (s < 1.5) return "Under 1.5 seconds a card. You decide like a wood oven: instantly, and very hot.";
+  if (s < 3.5) return "Quick but not reckless. You read the bio, mostly the first line.";
+  if (s < 6) return "A considered pace. You are weighing crusts like a sommelier weighs corks.";
+  return "Over six seconds a card. At this rate the Margherita goes cold waiting for you.";
+}
+
+export function pickinessVerdict(a: SoloAnalytics): string {
+  if (a.passRate === null) return "Swipe a few cards and your standards will be measured.";
+  if (a.passRate >= 70) return "Passing " + a.passRate + "%. The AVPN would like a word about your standards.";
+  if (a.passRate >= 40) return "Passing " + a.passRate + "%. Selective, with a soft spot for a good cornicione.";
+  if (a.passRate >= 15) return "Passing only " + a.passRate + "%. Generous. Possibly just hungry.";
+  return "Passing " + a.passRate + "%. You would fold for a pizza menu.";
+}
+
+export function blindVerdict(a: SoloAnalytics): string {
+  if (a.blindYesRate === null || a.revealedYesRate === null) return "Not enough swipes yet in both modes to compare.";
+  const gap = a.revealedYesRate - a.blindYesRate;
+  if (Math.abs(gap) < 10) return "Almost identical. You are loyal to the crust, not the sign above the door.";
+  if (gap >= 10) return "Yes rate jumps " + gap + " points once names appear. Famous signs are doing some of the flirting.";
+  return "Yes rate drops " + -gap + " points once names appear. The mystery was working in their favour.";
+}
+
+export interface Disagreement {
+  pizza: Pizza;
+  david: Swipe;
+  ale: Swipe;
+}
+
+export interface Comparison {
+  bothSeen: number;
+  agree: number;
+  pct: number | null;
+  david: SoloAnalytics;
+  ale: SoloAnalytics;
+  pickier: string;
+  hesitator: string;
+  disagreements: Disagreement[];
+}
+
+export function compareUsers(swipes: SwipeMap): Comparison {
+  const compat = compatibility(swipes);
+  const david = soloAnalytics(userSwipes(swipes, "david"));
+  const ale = soloAnalytics(userSwipes(swipes, "ale"));
+  let pickier = "Both need to swipe first";
+  if (david.count && ale.count) {
+    if (david.yesRate === ale.yesRate) pickier = "Equally picky";
+    else pickier = (david.yesRate ?? 0) < (ale.yesRate ?? 0) ? "David" : "Ale, 27";
+  }
+  let hesitator = "Both need to swipe first";
+  if (david.avgDwell !== null && ale.avgDwell !== null) {
+    if (Math.abs(david.avgDwell - ale.avgDwell) < 250) hesitator = "Neck and neck";
+    else hesitator = david.avgDwell > ale.avgDwell ? "David" : "Ale, 27";
+  }
+  const disagreements: Disagreement[] = [];
+  for (const pizza of PIZZAS) {
+    const d = get(swipes, "david", pizza.id);
+    const a = get(swipes, "ale", pizza.id);
+    if (!d || !a) continue;
+    if (isYes(d) !== isYes(a)) disagreements.push({ pizza, david: d, ale: a });
+  }
+  disagreements.sort(
+    (x, y) => Math.abs(points(y.david) - points(y.ale)) - Math.abs(points(x.david) - points(x.ale)),
+  );
+  return {
+    bothSeen: compat.bothSeen,
+    agree: compat.agree,
+    pct: compat.pct,
+    david,
+    ale,
+    pickier,
+    hesitator,
+    disagreements: disagreements.slice(0, 3),
+  };
+}
+
+export function fmtSeconds(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined) return "-";
+  return (ms / 1000).toFixed(1) + " s";
+}
+
+export function fmtDuration(ms: number): string {
+  const total = Math.round(ms / 1000);
+  if (total < 60) return total + " s";
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m + "m " + String(s).padStart(2, "0") + "s";
+}
