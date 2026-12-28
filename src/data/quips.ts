@@ -86,17 +86,6 @@ export const UNMATCH_LINES = [
   "Removed. Please return the imaginary napkin.",
 ];
 
-export const COMPAT_LINES = [
-  "both of you peak at 11 PM and get defensive about crust.",
-  "shared belief that the cornicione is not optional.",
-  "neither of you has ever ordered ranch, and it shows.",
-  "you both hesitate, then commit like a wood oven.",
-  "compatible schedules: hungry now, reflective later.",
-  "you agree the last slice is a personality test.",
-  "both suspicious of anyone who photographs the bill.",
-  "aligned on basil placement and emotional availability.",
-];
-
 const COMPAT_TAILS = [
   "both of you peak at 11 PM and get defensive about crust",
   "shared belief that the cornicione is not optional",
