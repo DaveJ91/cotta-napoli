@@ -830,11 +830,14 @@ details.details-card > summary + * { margin-top: 12px; }
 
 /* ---------- Toast, notice, match ---------- */
 .toast {
-  position: absolute;
+  position: fixed;
   top: calc(108px + env(safe-area-inset-top));
   left: 16px;
   right: 16px;
-  z-index: 40;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: min(448px, calc(100% - 32px));
+  z-index: 80;
   pointer-events: none;
   background: var(--surface-elevated);
   color: var(--text-primary);
@@ -851,13 +854,13 @@ details.details-card > summary + * { margin-top: 12px; }
 .toast-up strong { color: var(--accent-gold); }
 
 .notice {
-  position: absolute;
+  position: fixed;
   left: 16px;
   right: 16px;
   margin-left: auto;
   margin-right: auto;
-  top: calc(160px + env(safe-area-inset-top));
-  z-index: 45;
+  top: calc(74px + env(safe-area-inset-top));
+  z-index: 85;
   pointer-events: none;
   background: var(--surface-elevated);
   box-shadow: var(--neu-raised), var(--ring);
@@ -868,9 +871,9 @@ details.details-card > summary + * { margin-top: 12px; }
   white-space: normal;
   text-align: center;
   width: max-content;
-  max-width: calc(100% - 32px);
+  max-width: min(448px, calc(100% - 32px));
 }
-.notice.breakup { z-index: 46; top: calc(160px + env(safe-area-inset-top)); }
+.notice.breakup { z-index: 86; top: calc(160px + env(safe-area-inset-top)); }
 
 .overlay {
   position: absolute;
@@ -1263,7 +1266,9 @@ details.details-card > summary + * { margin-top: 12px; }
   gap: 10px;
   padding-right: 2px;
 }
+.inspect-scroll > * { flex-shrink: 0; }
 .inspect-photo-btn {
+  flex: none;
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
@@ -1925,4 +1930,70 @@ details.details-card > summary + * { margin-top: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .card-photo-wrap { animation: none; }
+}
+
+/* ---------- V6: Sliding layoutId pills, reaction particle bursts, oven thump ---------- */
+.tab, .who-btn, .mode-tab { position: relative; }
+.tab.on, .who-btn.on, .mode-tab.on {
+  background: transparent;
+  box-shadow: none;
+}
+.pill-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.tab-pill-bg,
+.who-pill-bg,
+.mode-pill-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-convex);
+  box-shadow: var(--neu-raised-sm);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.reaction-burst {
+  pointer-events: none;
+  position: fixed;
+  left: 50%;
+  bottom: 112px;
+  width: 0;
+  height: 0;
+  z-index: 55;
+}
+.reaction-burst-match {
+  bottom: auto;
+  top: 76px;
+}
+.burst-glyph {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  font-size: 22px;
+  line-height: 1;
+  user-select: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.18));
+}
+.burst-glyph-yes { color: var(--accent-tomato); }
+.burst-glyph-must { color: var(--accent-gold-fill); }
+.burst-glyph-pass { color: var(--text-secondary); }
+.burst-glyph-match { color: var(--accent-tomato); }
+
+.deck.oven-thump {
+  animation: oven-thump 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes oven-thump {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-2.5px) scale(1.006); }
+  70% { transform: translateY(1.5px) scale(0.997); }
+  100% { transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck.oven-thump, .reaction-burst { animation: none; display: none; }
 }

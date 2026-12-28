@@ -1,9 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useMotionValue } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
 import { ControlPills } from "./components/ControlPills";
 import { FlameIcon } from "./components/FlameIcon";
 import { FlagIcon, HeartIcon, StarIcon, UndoIcon, XIcon } from "./components/Icons";
 import { PizzaInspectSheet } from "./components/PizzaInspectSheet";
+import { ReactionBurst, type BurstEvent } from "./components/ReactionBurst";
 import { GoldSheet, LikeLockSheet, ReportSheet } from "./components/Sheets";
 import { SwipeCard, type ExitIntent, type SwipeCardHandle } from "./components/SwipeCard";
 import {
@@ -19,6 +20,13 @@ import {
 import { useCottaCatalog } from "./lib/catalog";
 import { DECK_FILTERS, buildDeck, randomShuffleSeed, type DeckFilter } from "./lib/deck";
 import { MUST_EAT_LIMIT, fmtCountdown, likePacing } from "./lib/pacing";
+import {
+  crustZoomReaction,
+  evaluateSwipeReaction,
+  peekBlindReaction,
+  triggerHaptic,
+  undoReaction,
+} from "./lib/reactions";
 import {
   DATA_BACKEND,
   clearCottaStorage,
@@ -109,6 +117,8 @@ export default function App() {
   const unmatched = guest ? guestUnmatched : savedUnmatched;
   const [breakup, setBreakup] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
+  const [reactionBurst, setReactionBurst] = useState<BurstEvent | null>(null);
+  const [ovenThump, setOvenThump] = useState(false);
   const [savedTelemetry, setSavedTelemetry] = useLocalState<TelemetryMap>("cotta.telemetry", {});
   const [guestTelemetry, setGuestTelemetry] = useState<TelemetryMap>({});
   const telemetryMap = guest ? guestTelemetry : savedTelemetry;
@@ -120,8 +130,11 @@ export default function App() {
   const toastTimer = useRef<number | undefined>(undefined);
   const noticeTimer = useRef<number | undefined>(undefined);
   const breakupTimer = useRef<number | undefined>(undefined);
+  const thumpTimer = useRef<number | undefined>(undefined);
   const streak = useRef<{ left: number; yes: number }>({ left: 0, yes: 0 });
   const quipCursor = useRef(0);
+  const undoCount = useRef(0);
+  const zoomCount = useRef(0);
 
   const showToast = useCallback((title: string, line: string, decision: Decision, durationMs = 2600) => {
     window.clearTimeout(toastTimer.current);
@@ -146,6 +159,7 @@ export default function App() {
       window.clearTimeout(toastTimer.current);
       window.clearTimeout(noticeTimer.current);
       window.clearTimeout(breakupTimer.current);
+      window.clearTimeout(thumpTimer.current);
     };
   }, []);
 
@@ -198,8 +212,13 @@ export default function App() {
   );
   const current = deck[0];
 
-  // 0..1 progress of the top card's drag, shared with the cards behind it (no React state).
+  // Live drag MotionValues shared with cards behind and bottom action buttons (zero React state).
   const dragProgress = useMotionValue(0);
+  const dragX = useMotionValue(0);
+  const dragY = useMotionValue(0);
+  const passScale = useTransform(dragX, [-130, -24, 0], [1.16, 1.03, 1]);
+  const eatScale = useTransform(dragX, [0, 24, 130], [1, 1.03, 1.18]);
+  const mustScale = useTransform(dragY, [-120, -24, 0], [1.2, 1.04, 1]);
   const upcomingPhotos = deck
     .slice(1, 4)
     .map((p) => p.photo)
@@ -289,7 +308,6 @@ export default function App() {
         });
       }
       setHistory((h) => [...h, { pizzaId: pizza.id, previous }]);
-      buzz(decision === "up" ? [18, 40, 18] : 14);
 
       const revealLines =
         decision === "left" ? quips.revealLeft : decision === "right" ? quips.revealRight : quips.revealUp;
@@ -314,9 +332,37 @@ export default function App() {
         quipCursor.current += 1;
         return linePick;
       };
+      const partnerSwipe = guest ? undefined : get(swipes, partner, pizza.id);
+      const mine = decision === "right" || decision === "up";
+      const mutualMatch = !guest && mine && isYes(partnerSwipe);
+      const reaction = evaluateSwipeReaction({
+        pizza,
+        decision,
+        blind,
+        guest,
+        partner,
+        partnerSwipe,
+        passStreak: streak.current.left,
+        yesStreak: streak.current.yes,
+        swipeCount: lapState.seen.length + 1,
+      });
+
       if (decision === "up") {
-        line = pick(quips.superLike);
         setBurst((n) => n + 1);
+        setOvenThump(true);
+        window.clearTimeout(thumpTimer.current);
+        thumpTimer.current = window.setTimeout(() => setOvenThump(false), 210);
+      }
+      setReactionBurst({
+        id: ts,
+        kind: mutualMatch ? "match" : decision === "up" ? "must" : decision === "right" ? "yes" : "pass",
+      });
+      triggerHaptic(mutualMatch ? "match" : decision === "up" ? "must" : "light");
+
+      if (reaction) {
+        line = reaction.line;
+      } else if (decision === "up") {
+        line = pick(quips.superLike);
       } else if (decision === "right" && elapsed < 1000) {
         line = pick(quips.fastSwipe);
       } else if (elapsed >= 8000) {
@@ -332,15 +378,12 @@ export default function App() {
       if (seenAfter >= pizzas.length) {
         line = pick(quips.loop);
       }
-      const mine = decision === "right" || decision === "up";
-      const mutualMatch = !guest && mine && isYes(get(swipes, partner, pizza.id));
       const toastTitle = mutualMatch
         ? "It's a Cotta! " + pizza.pizzeria + " (" + pizza.neighbourhood + ")"
-        : "That was " + pizza.pizzeria + " (" + pizza.neighbourhood + ")";
-      showToast(toastTitle, line, decision);
-      if (mutualMatch) {
-        buzz([30, 50, 30, 50, 60]);
-      }
+        : reaction?.title
+          ? reaction.title + " · " + pizza.pizzeria
+          : "That was " + pizza.pizzeria + " (" + pizza.neighbourhood + ")";
+      showToast(toastTitle, line, decision, reaction ? 3200 : 2600);
     },
     [
       current,
@@ -413,8 +456,9 @@ export default function App() {
     setHistory((h) => h.slice(0, -1));
     setRestoredId(last.pizzaId);
     streak.current = { left: 0, yes: 0 };
+    undoCount.current += 1;
     bumpTelemetry(actor, (t) => ({ ...t, undos: t.undos + 1, curYesStreak: 0, curPassStreak: 0 }));
-    showToast("Undo", "Crawling back to your ex, are we?", "left");
+    showToast("Undo #" + undoCount.current, undoReaction(undoCount.current), "left", 2800);
     buzz(8);
   }, [history, guest, putSwipe, removeSwipe, user, actor, setLap, bumpTelemetry, showToast]);
 
@@ -422,10 +466,20 @@ export default function App() {
     const next = !blind;
     if (guest) setGuestBlind(next);
     else setBlind(next);
+    if (!next && inspectOpen && current) {
+      showNotice(peekBlindReaction(current.id), 2800);
+      return;
+    }
     const pool = next ? quips.blindOn : quips.blindOff;
     showNotice(pool[quipCursor.current % pool.length], 2400);
     quipCursor.current += 1;
-  }, [blind, guest, quips.blindOn, quips.blindOff, setBlind, showNotice]);
+  }, [blind, guest, inspectOpen, current, quips.blindOn, quips.blindOff, setBlind, showNotice]);
+
+  const handleCrustZoom = useCallback(() => {
+    const msg = crustZoomReaction(zoomCount.current);
+    zoomCount.current += 1;
+    showNotice(msg, 2300);
+  }, [showNotice]);
 
   // Desktop keyboard shortcuts on the Swipe deck (disabled when any modal/sheet or input is active).
   useEffect(() => {
@@ -551,7 +605,15 @@ export default function App() {
                   }}
                   aria-pressed={profile === u}
                 >
-                  {USER_SWITCH_LABEL[u]}
+                  {profile === u && (
+                    <motion.span
+                      layoutId="who-pill-bg"
+                      className="who-pill-bg"
+                      transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="pill-label">{USER_SWITCH_LABEL[u]}</span>
                 </button>
               ))}
             </div>
@@ -588,7 +650,15 @@ export default function App() {
             }}
             aria-current={tab === id}
           >
-            {label}
+            {tab === id && (
+              <motion.span
+                layoutId="main-tab-pill"
+                className="tab-pill-bg"
+                transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                aria-hidden="true"
+              />
+            )}
+            <span className="pill-label">{label}</span>
           </button>
         ))}
       </nav>
@@ -675,7 +745,8 @@ export default function App() {
                 ))}
               </div>
             )}
-            <div className="deck">
+            <ReactionBurst burst={reactionBurst} />
+            <div className={"deck" + (ovenThump ? " oven-thump" : "")}>
               {deck.length === 0 ? (
                 <div className="deck-empty">
                   <FlameIcon size={34} />
@@ -716,6 +787,8 @@ export default function App() {
                           onMustEatBlocked={() => showNotice(quips.outOfSupers)}
                           likesLocked={likesLocked}
                           dragProgress={dragProgress}
+                          dragX={dragX}
+                          dragY={dragY}
                           onInspect={i === 0 ? () => setInspectOpen(true) : undefined}
                           onLikeBlocked={() => {
                             setNow(Date.now());
@@ -732,39 +805,68 @@ export default function App() {
             {deck.length > 0 && (
               <div className="actions">
                 <div className="act-slot">
-                  <button className="act act-undo" type="button" onClick={undo} disabled={!history.length} aria-label="Undo last swipe">
+                  <motion.button
+                    className="act act-undo"
+                    type="button"
+                    whileTap={{ scale: 0.9 }}
+                    onClick={undo}
+                    disabled={!history.length}
+                    aria-label="Undo last swipe"
+                  >
                     <UndoIcon />
-                  </button>
+                  </motion.button>
                   <span className="act-label">Undo</span>
                 </div>
                 <div className="act-slot">
-                  <button className="act act-pass" type="button" onClick={() => press("left")} aria-label="Cold Slice, pass">
+                  <motion.button
+                    className="act act-pass"
+                    type="button"
+                    style={{ scale: passScale }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => press("left")}
+                    aria-label="Cold Slice, pass"
+                  >
                     <XIcon />
-                  </button>
+                  </motion.button>
                   <span className="act-label">Pass</span>
                 </div>
                 <div className="act-slot">
-                  <button
+                  <motion.button
                     className="act act-must"
                     type="button"
+                    style={{ scale: mustScale }}
+                    whileTap={{ scale: 0.9 }}
                     onClick={() => press("up")}
                     aria-disabled={mustEats >= MUST_EAT_LIMIT}
                     aria-label="Must Eat, 485 degrees"
                   >
                     <StarIcon />
-                  </button>
+                  </motion.button>
                   <span className="act-label act-label-must">Must eat</span>
                 </div>
                 <div className="act-slot">
-                  <button className="act act-eat" type="button" onClick={() => press("right")} aria-label="Would Fold, eat it">
+                  <motion.button
+                    className="act act-eat"
+                    type="button"
+                    style={{ scale: eatScale }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => press("right")}
+                    aria-label="Would Fold, eat it"
+                  >
                     <HeartIcon />
-                  </button>
+                  </motion.button>
                   <span className="act-label">Eat it</span>
                 </div>
                 <div className="act-slot">
-                  <button className="act act-report" type="button" onClick={() => setReportOpen(true)} aria-label="Report this pizza">
+                  <motion.button
+                    className="act act-report"
+                    type="button"
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => setReportOpen(true)}
+                    aria-label="Report this pizza"
+                  >
                     <FlagIcon />
-                  </button>
+                  </motion.button>
                   <span className="act-label">Report</span>
                 </div>
               </div>
@@ -832,29 +934,37 @@ export default function App() {
             canMustEat={mustEats < MUST_EAT_LIMIT}
             likesLocked={likesLocked}
             onToggleBlind={handleToggleBlind}
+            onCrustZoom={handleCrustZoom}
             onClose={() => setInspectOpen(false)}
             onDecideButton={press}
           />
         )}
       </AnimatePresence>
 
-      {reportOpen && (
-        <ReportSheet
-          reasons={quips.reportReasons}
-          onClose={() => setReportOpen(false)}
-          onSelect={() => {
-            setReportOpen(false);
-            bumpTelemetry(actor, (t) => ({ ...t, reports: t.reports + 1 }));
-            showNotice(quips.reportDone, 2600);
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {reportOpen && (
+          <ReportSheet
+            key="report-sheet"
+            reasons={quips.reportReasons}
+            onClose={() => setReportOpen(false)}
+            onSelect={() => {
+              setReportOpen(false);
+              bumpTelemetry(actor, (t) => ({ ...t, reports: t.reports + 1 }));
+              showNotice(quips.reportDone, 2600);
+            }}
+          />
+        )}
+      </AnimatePresence>
 
-      {showLockSheet && (
-        <LikeLockSheet remainingMs={(pacing.unlockAt ?? now) - now} onClose={() => setLockOpen(false)} />
-      )}
+      <AnimatePresence>
+        {showLockSheet && (
+          <LikeLockSheet key="lock-sheet" remainingMs={(pacing.unlockAt ?? now) - now} onClose={() => setLockOpen(false)} />
+        )}
+      </AnimatePresence>
 
-      {goldOpen && <GoldSheet copy={quips.goldCopy} onClose={() => setGoldOpen(false)} />}
+      <AnimatePresence>
+        {goldOpen && <GoldSheet key="gold-sheet" copy={quips.goldCopy} onClose={() => setGoldOpen(false)} />}
+      </AnimatePresence>
 
       {breakup && (
         <div className="notice breakup" role="status">

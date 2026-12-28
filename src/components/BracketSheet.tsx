@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { STYLE_LABEL, type Pizza } from "../data/pizzas";
 import { googleMapsUrl } from "../lib/links";
 import { FlameIcon } from "./FlameIcon";
+
+const SHEET_SPRING = { type: "spring" as const, stiffness: 360, damping: 34, mass: 0.85 };
 
 interface BracketState {
   round: Pizza[];
@@ -68,12 +71,23 @@ export function BracketSheet({
   };
 
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div
+    <motion.div
+      className="sheet-back"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      onClick={onClose}
+    >
+      <motion.div
         className="sheet bracket-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Pizza Bracket tie-breaker"
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={SHEET_SPRING}
         onClick={(e) => e.stopPropagation()}
       >
         {state.champion ? (
@@ -156,7 +170,7 @@ export function BracketSheet({
             </button>
           </>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

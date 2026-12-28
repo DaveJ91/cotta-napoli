@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { type Pizza } from "../data/pizzas";
 import {
   USER_LABEL,
@@ -47,7 +48,14 @@ function Meter({
         {sub && <small>{sub}</small>}
       </span>
       <span className="meter" aria-hidden="true">
-        <span className={"meter-fill" + (tone ? " " + tone : "")} style={{ width: Math.max(0, Math.min(100, pct ?? 0)) + "%" }} />
+        <motion.span
+          className={"meter-fill" + (tone ? " " + tone : "")}
+          style={{ width: Math.max(0, Math.min(100, pct ?? 0)) + "%", transformOrigin: "left center" }}
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ type: "spring", stiffness: 220, damping: 28 }}
+        />
       </span>
       <span className="meter-val">{value}</span>
     </div>

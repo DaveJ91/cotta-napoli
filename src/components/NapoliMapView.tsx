@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import coordsRaw from "../data/coords.json";
@@ -184,33 +185,44 @@ export function NapoliMapView({
       <div className="map-stage">
         <div ref={containerRef} className="map-canvas" aria-label="Interactive map of Naples pizzerias" />
 
-        {selected && (
-          <div className="map-card" role="region" aria-label={selected.pizza.pizzeria}>
-            <img className="map-card-thumb" src={selected.pizza.photo} alt="" />
-            <div className="map-card-body">
-              <div className="map-card-top">
-                <span className={"map-card-badge " + selected.kind}>{selected.tierLabel}</span>
-                {activeIntel?.google && (
-                  <span className="map-card-score">
-                    ★ {activeIntel.google.rating.toFixed(1)} ({formatReviewCount(activeIntel.google.reviewCount)})
-                  </span>
-                )}
+        <AnimatePresence>
+          {selected && (
+            <motion.div
+              key={selected.pizza.id}
+              className="map-card"
+              role="region"
+              aria-label={selected.pizza.pizzeria}
+              initial={{ y: 28, opacity: 0, scale: 0.96 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 24, opacity: 0, scale: 0.96 }}
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            >
+              <img className="map-card-thumb" src={selected.pizza.photo} alt="" />
+              <div className="map-card-body">
+                <div className="map-card-top">
+                  <span className={"map-card-badge " + selected.kind}>{selected.tierLabel}</span>
+                  {activeIntel?.google && (
+                    <span className="map-card-score">
+                      ★ {activeIntel.google.rating.toFixed(1)} ({formatReviewCount(activeIntel.google.reviewCount)})
+                    </span>
+                  )}
+                </div>
+                <div className="map-card-name">{selected.pizza.pizzeria}</div>
+                <div className="map-card-meta">
+                  {selected.pizza.neighbourhood} · {STYLE_LABEL[selected.pizza.style]}
+                </div>
+                <div className="map-card-actions">
+                  <button type="button" className="btn primary map-card-btn" onClick={() => onInspect(selected.pizza)}>
+                    Bio &amp; Reviews
+                  </button>
+                  <button type="button" className="btn map-card-close" onClick={() => setSelected(null)}>
+                    Hide
+                  </button>
+                </div>
               </div>
-              <div className="map-card-name">{selected.pizza.pizzeria}</div>
-              <div className="map-card-meta">
-                {selected.pizza.neighbourhood} · {STYLE_LABEL[selected.pizza.style]}
-              </div>
-              <div className="map-card-actions">
-                <button type="button" className="btn primary map-card-btn" onClick={() => onInspect(selected.pizza)}>
-                  Bio &amp; Reviews
-                </button>
-                <button type="button" className="btn map-card-close" onClick={() => setSelected(null)}>
-                  Hide
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
