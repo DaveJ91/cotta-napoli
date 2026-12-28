@@ -1,0 +1,19 @@
+{
+  "name": "Cotta · Napoli Margherita Swipe",
+  "short_name": "Cotta",
+  "description": "Certified Neapolitan Forno Porno. A blind Margherita swipe test for Napoli.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EAE1D3",
+  "theme_color": "#EAE1D3",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
