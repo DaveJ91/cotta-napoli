@@ -1,5 +1,5 @@
 // Fails CI if user-facing source copy contains an em dash (U+2014)
-// or if the Inter font is loaded from index.html or any stylesheet.
+// or if the Inter font is loaded from index.html, any stylesheet, or any .ts/.tsx file.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, extname, relative } from "node:path";
 
@@ -38,7 +38,7 @@ for (const f of files) {
       problems.push(relative(".", f) + ":" + (i + 1) + " em dash (U+2014) in source copy: " + line.trim().slice(0, 120));
     }
   });
-  const isStyle = f === "index.html" || extname(f) === ".css" || extname(f) === ".html";
+  const isStyle = f === "index.html" || [".css", ".html", ".ts", ".tsx"].includes(extname(f));
   if (isStyle) {
     lines.forEach((line, i) => {
       if (interPatterns.some((re) => re.test(line))) {
