@@ -712,6 +712,7 @@ details.details-card > summary + * { margin-top: 12px; }
   left: 16px;
   right: 16px;
   z-index: 40;
+  pointer-events: none;
   background: var(--surface-elevated);
   color: var(--text-primary);
   border-radius: 18px;

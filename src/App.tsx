@@ -3,11 +3,9 @@ import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import { ControlPills } from "./components/ControlPills";
 import { FlameIcon } from "./components/FlameIcon";
 import { FlagIcon, HeartIcon, StarIcon, UndoIcon, XIcon } from "./components/Icons";
-import { MatchOverlay } from "./components/MatchOverlay";
 import { PizzaInspectSheet } from "./components/PizzaInspectSheet";
 import { GoldSheet, LikeLockSheet, ReportSheet } from "./components/Sheets";
 import { SwipeCard, type SwipeCardHandle } from "./components/SwipeCard";
-import type { Pizza } from "./data/pizzas";
 import {
   USER_SWITCH_LABEL,
   get,
@@ -85,9 +83,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("deck");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [toast, setToast] = useState<{ id: number; title: string; line: string; decision: Decision } | null>(null);
-  const [matchPizza, setMatchPizza] = useState<Pizza | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [seenMatches, setSeenMatches] = useLocalState<string[]>("cotta.seenMatches", []);
   const [reportOpen, setReportOpen] = useState(false);
   const [goldOpen, setGoldOpen] = useState(false);
   const [lockOpen, setLockOpen] = useState(false);
@@ -233,23 +229,6 @@ export default function App() {
     busy.current = false;
   }, [current?.id, user]);
 
-  // Partner matches that happened while this person was away: show once when visiting another tab.
-  const freshPartnerMatches = useMemo(() => {
-    if (guest || tab === "deck") return [];
-    return pizzas
-      .filter((p) => isYes(get(swipes, user, p.id)) && isYes(get(swipes, partner, p.id)) && !seenMatches.includes(p.id))
-      .map((p) => p.id);
-  }, [guest, tab, pizzas, swipes, user, partner, seenMatches]);
-
-  const activeMatchPizza = matchPizza ?? (freshPartnerMatches.length ? pizzaById[freshPartnerMatches[0]] : null);
-
-  const closeMatchOverlay = useCallback(() => {
-    setMatchPizza(null);
-    if (freshPartnerMatches.length) {
-      setSeenMatches((prev) => [...new Set([...prev, ...freshPartnerMatches])]);
-    }
-  }, [freshPartnerMatches, setSeenMatches]);
-
   const decide = useCallback(
     (decision: Decision) => {
       if (!current) return;
@@ -332,14 +311,13 @@ export default function App() {
       if (seenAfter >= pizzas.length) {
         line = pick(quips.loop);
       }
-      showToast("That was " + pizza.pizzeria + " (" + pizza.neighbourhood + ")", line, decision);
-
       const mine = decision === "right" || decision === "up";
-      if (guest && mine) {
-        window.setTimeout(() => setMatchPizza(pizza), 420);
-      } else if (!guest && mine && isYes(get(swipes, partner, pizza.id))) {
-        window.setTimeout(() => setMatchPizza(pizza), 420);
-        setSeenMatches((prev) => (prev.includes(pizza.id) ? prev : [...prev, pizza.id]));
+      const mutualMatch = !guest && mine && isYes(get(swipes, partner, pizza.id));
+      const toastTitle = mutualMatch
+        ? "It's a Cotta! " + pizza.pizzeria + " (" + pizza.neighbourhood + ")"
+        : "That was " + pizza.pizzeria + " (" + pizza.neighbourhood + ")";
+      showToast(toastTitle, line, decision);
+      if (mutualMatch) {
         buzz([30, 50, 30, 50, 60]);
       }
     },
@@ -352,7 +330,6 @@ export default function App() {
       blind,
       putSwipe,
       partner,
-      setSeenMatches,
       guest,
       guestSwipes,
       actor,
@@ -367,7 +344,6 @@ export default function App() {
     (decision: Decision) => {
       if (!current || busy.current) return;
       if (decision !== "left" && likesLocked) {
-        setMatchPizza(null);
         setNow(Date.now());
         setLockOpen(true);
         buzz(8);
@@ -428,7 +404,7 @@ export default function App() {
 
   // Desktop keyboard shortcuts on the Swipe deck (disabled when any modal/sheet or input is active).
   useEffect(() => {
-    if (tab !== "deck" || reportOpen || goldOpen || showLockSheet || inspectOpen || activeMatchPizza) return;
+    if (tab !== "deck" || reportOpen || goldOpen || showLockSheet || inspectOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -456,7 +432,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [tab, reportOpen, goldOpen, showLockSheet, inspectOpen, activeMatchPizza, press, undo, handleToggleBlind, current]);
+  }, [tab, reportOpen, goldOpen, showLockSheet, inspectOpen, press, undo, handleToggleBlind, current]);
 
   const handleReshuffle = () => {
     if (guest) setGuestShuffle((n) => n + 1);
@@ -474,14 +450,12 @@ export default function App() {
     setGuestSwipes({});
     setLap({});
     setHistory([]);
-    setSeenMatches([]);
     setSavedUnmatched([]);
     setSavedShuffle({});
     setDeckFilter("all");
     setSavedTelemetry({});
     setGuestTelemetry({});
     setToast(null);
-    setMatchPizza(null);
     setLockOpen(false);
     setInspectOpen(false);
     showNotice("All data cleared. Fresh deck.");
@@ -574,7 +548,6 @@ export default function App() {
             type="button"
             className={"tab" + (tab === id ? " on" : "")}
             onClick={() => {
-              closeMatchOverlay();
               setInspectOpen(false);
               setTab(id);
             }}
@@ -861,21 +834,6 @@ export default function App() {
           >
             {notice}
           </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {activeMatchPizza && (
-          <MatchOverlay
-            pizza={activeMatchPizza}
-            openingLines={quips.openingLines}
-            compatTails={quips.compatTails}
-            onClose={closeMatchOverlay}
-            onSee={() => {
-              closeMatchOverlay();
-              setTab("matches");
-            }}
-          />
         )}
       </AnimatePresence>
     </div>
