@@ -13,9 +13,11 @@ function useEscapeClose(onClose: () => void) {
 }
 
 export function ReportSheet({
+  reasons = REPORT_REASONS,
   onSelect,
   onClose,
 }: {
+  reasons?: string[];
   onSelect: (reason: string) => void;
   onClose: () => void;
 }) {
@@ -32,7 +34,7 @@ export function ReportSheet({
         <h2>Report this pizza</h2>
         <p className="sheet-sub">Choose a reason. Be petty, but be specific.</p>
         <div className="sheet-list">
-          {REPORT_REASONS.map((reason) => (
+          {reasons.map((reason) => (
             <button key={reason} type="button" className="sheet-item" onClick={() => onSelect(reason)}>
               {reason}
             </button>
@@ -74,7 +76,7 @@ export function LikeLockSheet({ remainingMs, onClose }: { remainingMs: number; o
   );
 }
 
-export function GoldSheet({ onClose }: { onClose: () => void }) {
+export function GoldSheet({ copy = GOLD_COPY, onClose }: { copy?: string; onClose: () => void }) {
   useEscapeClose(onClose);
   return (
     <div className="sheet-back" onClick={onClose}>
@@ -87,7 +89,7 @@ export function GoldSheet({ onClose }: { onClose: () => void }) {
       >
         <p className="gold-kicker">Cotta Gold</p>
         <h2>See who is looking at your crust</h2>
-        <p>{GOLD_COPY}</p>
+        <p>{copy}</p>
         <button className="btn primary" type="button" onClick={onClose}>
           Keep swiping
         </button>

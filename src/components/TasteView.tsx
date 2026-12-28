@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { PIZZA_BY_ID, type Pizza } from "../data/pizzas";
+import { type Pizza } from "../data/pizzas";
 import {
   USER_LABEL,
   USER_SWITCH_LABEL,
@@ -76,6 +76,8 @@ function shortDecision(x: Swipe) {
 }
 
 export function TasteView({
+  pizzas,
+  pizzaById,
   swipes,
   eaten,
   syncLabel,
@@ -88,6 +90,8 @@ export function TasteView({
   onShare,
   onNotify,
 }: {
+  pizzas: Pizza[];
+  pizzaById: Record<string, Pizza>;
   swipes: SwipeMap;
   eaten: EatenMap;
   syncLabel: string;
@@ -100,11 +104,11 @@ export function TasteView({
   onShare: () => Promise<void>;
   onNotify: (text: string) => void;
 }) {
-  const mineList = useMemo(() => (guest ? Object.values(swipes) : userSwipes(swipes, viewer)), [swipes, guest, viewer]);
-  const a = useMemo(() => soloAnalytics(mineList), [mineList]);
-  const cmp = useMemo(() => (guest ? null : compareUsers(swipes)), [swipes, guest]);
-  const cups = useMemo(() => (guest ? [] : awards(swipes)), [swipes, guest]);
-  const roasts = useMemo(() => (guest ? [] : profileRoasts(swipes)), [swipes, guest]);
+  const mineList = useMemo(() => (guest ? Object.values(swipes) : userSwipes(swipes, viewer, pizzas)), [swipes, guest, viewer, pizzas]);
+  const a = useMemo(() => soloAnalytics(mineList, pizzaById), [mineList, pizzaById]);
+  const cmp = useMemo(() => (guest ? null : compareUsers(swipes, pizzas, pizzaById)), [swipes, guest, pizzas, pizzaById]);
+  const cups = useMemo(() => (guest ? [] : awards(swipes, pizzas, pizzaById)), [swipes, guest, pizzas, pizzaById]);
+  const roasts = useMemo(() => (guest ? [] : profileRoasts(swipes, pizzas, pizzaById)), [swipes, guest, pizzas, pizzaById]);
   const log = useMemo(() => Object.values(swipes).sort((x, y) => y.updatedAt - x.updatedAt), [swipes]);
 
   const tele = telemetryFor(telemetry, guest ? "guest" : viewer);
@@ -435,7 +439,7 @@ export function TasteView({
                   {log.map((x) => (
                     <tr key={swipeKey(x.user, x.pizzaId)}>
                       <td>{guest ? "You" : USER_LABEL[x.user]}</td>
-                      <td>{PIZZA_BY_ID[x.pizzaId]?.pizzeria ?? x.pizzaId}</td>
+                      <td>{pizzaById[x.pizzaId]?.pizzeria ?? x.pizzaId}</td>
                       <td>{decisionLabel(x)}</td>
                       <td>{(x.dwellMs / 1000).toFixed(1)}s</td>
                       <td>{x.blindMode ? "On" : "Off"}</td>

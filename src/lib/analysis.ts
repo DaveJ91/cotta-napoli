@@ -14,12 +14,12 @@ export function get(swipes: SwipeMap, user: UserId, pizzaId: string): Swipe | un
   return swipes[swipeKey(user, pizzaId)];
 }
 
-export function userSwipes(swipes: SwipeMap, user: UserId): Swipe[] {
-  return PIZZAS.map((p) => get(swipes, user, p.id)).filter((s): s is Swipe => !!s);
+export function userSwipes(swipes: SwipeMap, user: UserId, pizzas: readonly Pizza[] = PIZZAS): Swipe[] {
+  return pizzas.map((p) => get(swipes, user, p.id)).filter((s): s is Swipe => !!s);
 }
 
-export function mustEatCount(swipes: SwipeMap, user: UserId): number {
-  return userSwipes(swipes, user).filter((s) => s.decision === "up").length;
+export function mustEatCount(swipes: SwipeMap, user: UserId, pizzas: readonly Pizza[] = PIZZAS): number {
+  return userSwipes(swipes, user, pizzas).filter((s) => s.decision === "up").length;
 }
 
 export type Tier = "double" | "super" | "both" | "onesided";
@@ -46,9 +46,9 @@ export const TIER_NOTE: Record<Tier, string> = {
   onesided: "Only one of you fell for it",
 };
 
-export function rankMatches(swipes: SwipeMap): Record<Tier, RankedRow[]> {
+export function rankMatches(swipes: SwipeMap, pizzas: readonly Pizza[] = PIZZAS): Record<Tier, RankedRow[]> {
   const out: Record<Tier, RankedRow[]> = { double: [], super: [], both: [], onesided: [] };
-  for (const pizza of PIZZAS) {
+  for (const pizza of pizzas) {
     const d = get(swipes, "david", pizza.id);
     const a = get(swipes, "ale", pizza.id);
     const dy = isYes(d);
@@ -77,10 +77,10 @@ export interface Compat {
   pct: number | null;
 }
 
-export function compatibility(swipes: SwipeMap): Compat {
+export function compatibility(swipes: SwipeMap, pizzas: readonly Pizza[] = PIZZAS): Compat {
   let bothSeen = 0;
   let agree = 0;
-  for (const p of PIZZAS) {
+  for (const p of pizzas) {
     const d = get(swipes, "david", p.id);
     const a = get(swipes, "ale", p.id);
     if (!d || !a) continue;
@@ -97,13 +97,17 @@ export interface Award {
   pizza?: Pizza;
 }
 
-export function awards(swipes: SwipeMap): Award[] {
-  const all = USERS.flatMap((u) => userSwipes(swipes, u));
+export function awards(
+  swipes: SwipeMap,
+  pizzas: readonly Pizza[] = PIZZAS,
+  pizzaById: Record<string, Pizza> = PIZZA_BY_ID,
+): Award[] {
+  const all = USERS.flatMap((u) => userSwipes(swipes, u, pizzas));
   const yeses = all.filter((s) => isYes(s) && s.dwellMs > 0);
   const fastest = yeses.slice().sort((a, b) => a.dwellMs - b.dwellMs)[0];
 
   let complicated: { pizza: Pizza; gap: number; d: Swipe; a: Swipe } | null = null;
-  for (const pizza of PIZZAS) {
+  for (const pizza of pizzas) {
     const d = get(swipes, "david", pizza.id);
     const a = get(swipes, "ale", pizza.id);
     if (!d || !a) continue;
@@ -112,7 +116,7 @@ export function awards(swipes: SwipeMap): Award[] {
   }
 
   const byPizzeria = new Map<string, { name: string; score: number; bothLiked: boolean; cards: Pizza[] }>();
-  for (const pizza of PIZZAS) {
+  for (const pizza of pizzas) {
     const d = get(swipes, "david", pizza.id);
     const a = get(swipes, "ale", pizza.id);
     const e = byPizzeria.get(pizza.pizzeria) ?? { name: pizza.pizzeria, score: 0, bothLiked: false, cards: [] };
@@ -128,11 +132,11 @@ export function awards(swipes: SwipeMap): Award[] {
   return [
     {
       title: "Love at First Sight",
-      headline: fastest ? PIZZA_BY_ID[fastest.pizzaId]?.pizzeria ?? fastest.pizzaId : "Not yet",
+      headline: fastest ? pizzaById[fastest.pizzaId]?.pizzeria ?? fastest.pizzaId : "Not yet",
       detail: fastest
         ? USER_LABEL[fastest.user] + " said yes in " + (fastest.dwellMs / 1000).toFixed(1) + "s. Fastest yes of the deck."
         : "Swipe a few cards and the quickest yes wins.",
-      pizza: fastest ? PIZZA_BY_ID[fastest.pizzaId] : undefined,
+      pizza: fastest ? pizzaById[fastest.pizzaId] : undefined,
     },
     {
       title: "It's Complicated",
@@ -159,9 +163,13 @@ export interface Roast {
   detail: string;
 }
 
-export function profileRoasts(swipes: SwipeMap): Roast[] {
+export function profileRoasts(
+  swipes: SwipeMap,
+  pizzas: readonly Pizza[] = PIZZAS,
+  pizzaById: Record<string, Pizza> = PIZZA_BY_ID,
+): Roast[] {
   const stats = (u: UserId) => {
-    const list = userSwipes(swipes, u);
+    const list = userSwipes(swipes, u, pizzas);
     const yes = list.filter(isYes).length;
     return { seen: list.length, yes, rate: list.length ? yes / list.length : 0 };
   };
@@ -189,9 +197,9 @@ export function profileRoasts(swipes: SwipeMap): Roast[] {
 
   const tall = (st: MargheritaStyle) => st === "Canotto" || st === "Ruota di Carro";
   const bias = (u: UserId) => {
-    const list = userSwipes(swipes, u);
-    const tallCards = list.filter((s) => tall(PIZZA_BY_ID[s.pizzaId]?.style ?? "Classic"));
-    const lowCards = list.filter((s) => !tall(PIZZA_BY_ID[s.pizzaId]?.style ?? "Classic"));
+    const list = userSwipes(swipes, u, pizzas);
+    const tallCards = list.filter((s) => tall(pizzaById[s.pizzaId]?.style ?? "Classic"));
+    const lowCards = list.filter((s) => !tall(pizzaById[s.pizzaId]?.style ?? "Classic"));
     const tallRate = tallCards.length ? tallCards.filter(isYes).length / tallCards.length : null;
     const lowRate = lowCards.length ? lowCards.filter(isYes).length / lowCards.length : null;
     return { tallRate, lowRate, gap: tallRate !== null && lowRate !== null ? tallRate - lowRate : null };
@@ -384,7 +392,7 @@ function rateRow(label: string, list: Swipe[]): RateRow {
   return { label, yes, seen: list.length, rate: pctOf(yes, list.length) };
 }
 
-export function soloAnalytics(list: Swipe[]): SoloAnalytics {
+export function soloAnalytics(list: Swipe[], pizzaById: Record<string, Pizza> = PIZZA_BY_ID): SoloAnalytics {
   const count = list.length;
   const yesCount = list.filter(isYes).length;
   const mustCount = list.filter((s) => s.decision === "up").length;
@@ -392,9 +400,9 @@ export function soloAnalytics(list: Swipe[]): SoloAnalytics {
   const avgDwell = mean(list.map((s) => s.dwellMs));
   const dwellOf = (f: (s: Swipe) => boolean) => mean(list.filter(f).map((s) => s.dwellMs));
   const byDwell = list.slice().sort((a, b) => a.dwellMs - b.dwellMs);
-  const fastest = byDwell[0] ? { swipe: byDwell[0], pizza: PIZZA_BY_ID[byDwell[0].pizzaId] } : undefined;
+  const fastest = byDwell[0] ? { swipe: byDwell[0], pizza: pizzaById[byDwell[0].pizzaId] } : undefined;
   const slow = byDwell[byDwell.length - 1];
-  const slowest = slow ? { swipe: slow, pizza: PIZZA_BY_ID[slow.pizzaId] } : undefined;
+  const slowest = slow ? { swipe: slow, pizza: pizzaById[slow.pizzaId] } : undefined;
 
   const blind = list.filter((s) => s.blindMode);
   const revealed = list.filter((s) => !s.blindMode);
@@ -406,16 +414,16 @@ export function soloAnalytics(list: Swipe[]): SoloAnalytics {
     { label: "Contemporary", match: (st) => st === "Contemporary" },
   ];
   const styles = styleGroups.map((g) =>
-    rateRow(g.label, list.filter((s) => g.match(PIZZA_BY_ID[s.pizzaId]?.style ?? "Classic"))),
+    rateRow(g.label, list.filter((s) => g.match(pizzaById[s.pizzaId]?.style ?? "Classic"))),
   );
 
   const fermentation = ([24, 36, 48, 72] as const).map((h) =>
-    rateRow(h + "h rise", list.filter((s) => PIZZA_BY_ID[s.pizzaId]?.age === h)),
+    rateRow(h + "h rise", list.filter((s) => pizzaById[s.pizzaId]?.age === h)),
   );
 
   const byHood = new Map<string, Swipe[]>();
   for (const s of list) {
-    const hood = PIZZA_BY_ID[s.pizzaId]?.neighbourhood;
+    const hood = pizzaById[s.pizzaId]?.neighbourhood;
     if (!hood) continue;
     const group = byHood.get(hood);
     if (group) group.push(s);
@@ -517,10 +525,14 @@ export interface Comparison {
   disagreements: Disagreement[];
 }
 
-export function compareUsers(swipes: SwipeMap): Comparison {
-  const compat = compatibility(swipes);
-  const david = soloAnalytics(userSwipes(swipes, "david"));
-  const ale = soloAnalytics(userSwipes(swipes, "ale"));
+export function compareUsers(
+  swipes: SwipeMap,
+  pizzas: readonly Pizza[] = PIZZAS,
+  pizzaById: Record<string, Pizza> = PIZZA_BY_ID,
+): Comparison {
+  const compat = compatibility(swipes, pizzas);
+  const david = soloAnalytics(userSwipes(swipes, "david", pizzas), pizzaById);
+  const ale = soloAnalytics(userSwipes(swipes, "ale", pizzas), pizzaById);
   let pickier = "Both need to swipe first";
   if (david.count && ale.count) {
     if (david.yesRate === ale.yesRate) pickier = "Equally picky";
@@ -532,7 +544,7 @@ export function compareUsers(swipes: SwipeMap): Comparison {
     else hesitator = david.avgDwell > ale.avgDwell ? "David" : "Ale, 27";
   }
   const disagreements: Disagreement[] = [];
-  for (const pizza of PIZZAS) {
+  for (const pizza of pizzas) {
     const d = get(swipes, "david", pizza.id);
     const a = get(swipes, "ale", pizza.id);
     if (!d || !a) continue;

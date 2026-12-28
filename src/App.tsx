@@ -7,20 +7,7 @@ import { MatchOverlay } from "./components/MatchOverlay";
 import { PizzaInspectSheet } from "./components/PizzaInspectSheet";
 import { GoldSheet, LikeLockSheet, ReportSheet } from "./components/Sheets";
 import { SwipeCard, type SwipeCardHandle } from "./components/SwipeCard";
-import { PIZZAS, PIZZA_BY_ID, type Pizza } from "./data/pizzas";
-import {
-  BLIND_OFF_QUIPS,
-  BLIND_ON_QUIPS,
-  FAST_SWIPE_QUIPS,
-  HESITATION_QUIPS,
-  LEFT_STREAK_QUIPS,
-  LOOP_QUIPS,
-  OVEN_QUIPS,
-  REPORT_DONE,
-  RIGHT_STREAK_QUIPS,
-  SUPER_QUIPS,
-  UNMATCH_LINES,
-} from "./data/quips";
+import type { Pizza } from "./data/pizzas";
 import {
   USER_SWITCH_LABEL,
   get,
@@ -31,10 +18,11 @@ import {
   type Telemetry,
   type TelemetryMap,
 } from "./lib/analysis";
+import { useCottaCatalog } from "./lib/catalog";
 import { DECK_FILTERS, buildDeck, type DeckFilter } from "./lib/deck";
-import { LS_EATEN, type EatenMap } from "./lib/eaten";
 import { MUST_EAT_LIMIT, fmtCountdown, likePacing } from "./lib/pacing";
 import {
+  DATA_BACKEND,
   clearCottaStorage,
   swipeKey,
   useLocalState,
@@ -44,6 +32,7 @@ import {
   type SwipeMap,
   type UserId,
 } from "./lib/store";
+import { useTripLogStore } from "./lib/tripStore";
 
 const MatchesView = lazy(() => import("./components/MatchesView").then((m) => ({ default: m.MatchesView })));
 const TasteView = lazy(() => import("./components/TasteView").then((m) => ({ default: m.TasteView })));
@@ -52,31 +41,12 @@ type Tab = "deck" | "matches" | "taste";
 type Profile = UserId | "guest";
 
 const GUEST_LINK = "https://davej91.github.io/cotta-napoli/?mode=guest";
-const OUT_OF_SUPERS = "Out of 485°C Super Likes. Settle down, you only have one stomach.";
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 interface HistoryEntry {
   pizzaId: string;
   previous?: Swipe;
 }
-
-const REVEAL_LINES: Record<Decision, string[]> = {
-  left: [
-    "Cold slice. It will be fine. It has other plans.",
-    "Rejected in under a minute. Very efficient.",
-    "It worked a full 90 seconds for this?",
-  ],
-  right: [
-    "Would fold. It would also fold for you.",
-    "A yes. Somewhere a cornicione feels seen.",
-    "Noted. It is already telling the marinara.",
-  ],
-  up: [
-    "485°C. That is not a crush, that is a commitment.",
-    "Must Eat. Clear your evening and your conscience.",
-    "Straight to the top of the list. No notes.",
-  ],
-};
 
 function swipeGuestKey(pizzaId: string) {
   return swipeKey("david", pizzaId);
@@ -97,7 +67,9 @@ export default function App() {
   const guest = profile === "guest";
   const user: UserId = profile === "ale" ? "ale" : "david";
 
+  const { pizzas, pizzaById, quips, source: catalogSource } = useCottaCatalog();
   const { swipes, putSwipe, removeSwipe, resetAll, sync, pendingCount } = useSwipeStore(!guest);
+  const { eaten, toggleEaten, updateEaten, resetTripLogs } = useTripLogStore(!guest);
   const [guestSwipes, setGuestSwipes] = useState<SwipeMap>({});
   const [guestLap, setGuestLap] = useState<{ seen: string[]; loops: number }>({ seen: [], loops: 0 });
   const [lap, setLap] = useLocalState<Record<string, { seen: string[]; loops: number }>>("cotta.lap", {});
@@ -124,9 +96,6 @@ export default function App() {
   const [savedUnmatched, setSavedUnmatched] = useLocalState<string[]>("cotta.unmatched", []);
   const [guestUnmatched, setGuestUnmatched] = useState<string[]>([]);
   const unmatched = guest ? guestUnmatched : savedUnmatched;
-  const [savedEaten, setSavedEaten] = useLocalState<EatenMap>(LS_EATEN, {});
-  const [guestEaten, setGuestEaten] = useState<EatenMap>({});
-  const eaten = guest ? guestEaten : savedEaten;
   const [breakup, setBreakup] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
   const [savedTelemetry, setSavedTelemetry] = useLocalState<TelemetryMap>("cotta.telemetry", {});
@@ -188,11 +157,11 @@ export default function App() {
   const partnerYesIds = useMemo(() => {
     if (guest) return new Set<string>();
     const ids = new Set<string>();
-    for (const p of PIZZAS) {
+    for (const p of pizzas) {
       if (isYes(get(swipes, partner, p.id))) ids.add(p.id);
     }
     return ids;
-  }, [guest, swipes, partner]);
+  }, [guest, pizzas, swipes, partner]);
 
   const partnerCatchupCount = useMemo(() => {
     if (guest) return 0;
@@ -207,13 +176,13 @@ export default function App() {
   const deck = useMemo(
     () =>
       buildDeck({
-        pizzas: PIZZAS,
+        pizzas,
         seenIds: lapState.seen,
         filter: activeFilter,
         seedKey: actor + ":" + lapState.loops + ":" + shuffleSeed,
         partnerYesIds,
       }),
-    [lapState.seen, lapState.loops, activeFilter, actor, shuffleSeed, partnerYesIds],
+    [pizzas, lapState.seen, lapState.loops, activeFilter, actor, shuffleSeed, partnerYesIds],
   );
   const current = deck[0];
 
@@ -232,10 +201,10 @@ export default function App() {
     }
   }, [upcomingPhotos]);
 
-  const doneCount = lapState.seen.length >= PIZZAS.length ? 0 : lapState.seen.length;
+  const doneCount = lapState.seen.length >= pizzas.length ? 0 : lapState.seen.length;
   const mustEats = guest
     ? Object.values(guestSwipes).filter((s) => s.decision === "up").length
-    : mustEatCount(swipes, user);
+    : mustEatCount(swipes, user, pizzas);
 
   const mySwipes = useMemo(
     () => (guest ? Object.values(guestSwipes) : Object.values(swipes).filter((s) => s.user === user)),
@@ -267,12 +236,12 @@ export default function App() {
   // Partner matches that happened while this person was away: show once when visiting another tab.
   const freshPartnerMatches = useMemo(() => {
     if (guest || tab === "deck") return [];
-    return PIZZAS.filter(
-      (p) => isYes(get(swipes, user, p.id)) && isYes(get(swipes, partner, p.id)) && !seenMatches.includes(p.id),
-    ).map((p) => p.id);
-  }, [guest, tab, swipes, user, partner, seenMatches]);
+    return pizzas
+      .filter((p) => isYes(get(swipes, user, p.id)) && isYes(get(swipes, partner, p.id)) && !seenMatches.includes(p.id))
+      .map((p) => p.id);
+  }, [guest, tab, pizzas, swipes, user, partner, seenMatches]);
 
-  const activeMatchPizza = matchPizza ?? (freshPartnerMatches.length ? PIZZA_BY_ID[freshPartnerMatches[0]] : null);
+  const activeMatchPizza = matchPizza ?? (freshPartnerMatches.length ? pizzaById[freshPartnerMatches[0]] : null);
 
   const closeMatchOverlay = useCallback(() => {
     setMatchPizza(null);
@@ -309,7 +278,7 @@ export default function App() {
       setNow(ts);
       const advanceLap = (cur: { seen: string[]; loops: number }) => {
         const seen = cur.seen.includes(pizza.id) ? cur.seen : [...cur.seen, pizza.id];
-        if (seen.length >= PIZZAS.length) return { seen: [], loops: cur.loops + 1 };
+        if (seen.length >= pizzas.length) return { seen: [], loops: cur.loops + 1 };
         return { seen, loops: cur.loops };
       };
       if (guest) setGuestLap((cur) => advanceLap(cur));
@@ -322,8 +291,9 @@ export default function App() {
       setHistory((h) => [...h, { pizzaId: pizza.id, previous }]);
       buzz(decision === "up" ? [18, 40, 18] : 14);
 
-      const lines = REVEAL_LINES[decision];
-      let line = lines[(PIZZAS.indexOf(pizza) + decision.length) % lines.length];
+      const revealLines =
+        decision === "left" ? quips.revealLeft : decision === "right" ? quips.revealRight : quips.revealUp;
+      let line = revealLines[(pizzas.indexOf(pizza) + decision.length) % revealLines.length];
       if (decision === "left") {
         streak.current.left += 1;
         streak.current.yes = 0;
@@ -345,22 +315,22 @@ export default function App() {
         return linePick;
       };
       if (decision === "up") {
-        line = pick(SUPER_QUIPS);
+        line = pick(quips.superLike);
         setBurst((n) => n + 1);
       } else if (decision === "right" && elapsed < 1000) {
-        line = pick(FAST_SWIPE_QUIPS);
+        line = pick(quips.fastSwipe);
       } else if (elapsed >= 8000) {
-        line = pick(HESITATION_QUIPS);
+        line = pick(quips.hesitation);
       } else if (streak.current.left >= 3) {
-        line = pick(LEFT_STREAK_QUIPS);
+        line = pick(quips.leftStreak);
       } else if (streak.current.yes >= 3) {
-        line = pick(RIGHT_STREAK_QUIPS);
+        line = pick(quips.rightStreak);
       } else if (quipCursor.current % 2 === 1) {
-        line = pick(OVEN_QUIPS);
+        line = pick(quips.oven);
       }
       const seenAfter = lapState.seen.includes(pizza.id) ? lapState.seen.length : lapState.seen.length + 1;
-      if (seenAfter >= PIZZAS.length) {
-        line = pick(LOOP_QUIPS);
+      if (seenAfter >= pizzas.length) {
+        line = pick(quips.loop);
       }
       showToast("That was " + pizza.pizzeria + " (" + pizza.neighbourhood + ")", line, decision);
 
@@ -375,6 +345,8 @@ export default function App() {
     },
     [
       current,
+      pizzas,
+      quips,
       swipes,
       user,
       blind,
@@ -402,13 +374,13 @@ export default function App() {
         return;
       }
       if (decision === "up" && mustEats >= MUST_EAT_LIMIT) {
-        showNotice(OUT_OF_SUPERS);
+        showNotice(quips.outOfSupers);
         return;
       }
       busy.current = true;
       cardRef.current?.fly(decision);
     },
-    [current, likesLocked, mustEats, showNotice],
+    [current, likesLocked, mustEats, quips.outOfSupers, showNotice],
   );
 
   const undo = useCallback(() => {
@@ -449,10 +421,10 @@ export default function App() {
     const next = !blind;
     if (guest) setGuestBlind(next);
     else setBlind(next);
-    const pool = next ? BLIND_ON_QUIPS : BLIND_OFF_QUIPS;
+    const pool = next ? quips.blindOn : quips.blindOff;
     showNotice(pool[quipCursor.current % pool.length], 2400);
     quipCursor.current += 1;
-  }, [blind, guest, setBlind, showNotice]);
+  }, [blind, guest, quips.blindOn, quips.blindOff, setBlind, showNotice]);
 
   // Desktop keyboard shortcuts on the Swipe deck (disabled when any modal/sheet or input is active).
   useEffect(() => {
@@ -492,47 +464,18 @@ export default function App() {
     showNotice("Deck reshuffled. Fresh dough, new order.");
   };
 
-  const toggleEaten = useCallback(
-    (pizzaId: string) => {
-      const updater = (prev: EatenMap): EatenMap => {
-        const cur = prev[pizzaId];
-        if (cur?.eaten) {
-          const next = { ...prev };
-          delete next[pizzaId];
-          return next;
-        }
-        return { ...prev, [pizzaId]: { eaten: true, visitedAt: Date.now() } };
-      };
-      if (guest) setGuestEaten(updater);
-      else setSavedEaten(updater);
-    },
-    [guest, setSavedEaten],
-  );
-
-  const updateEaten = useCallback(
-    (pizzaId: string, patch: { rating?: number; note?: string }) => {
-      const updater = (prev: EatenMap): EatenMap => {
-        const cur = prev[pizzaId] ?? { eaten: true, visitedAt: Date.now() };
-        return { ...prev, [pizzaId]: { ...cur, ...patch, eaten: true } };
-      };
-      if (guest) setGuestEaten(updater);
-      else setSavedEaten(updater);
-    },
-    [guest, setSavedEaten],
-  );
-
   const resetEverything = async () => {
     if (guest) return;
-    // Wipe this phone first so a slow or blocked Firestore call can never leave stale analytics behind.
     clearCottaStorage();
-    void Promise.race([resetAll(), new Promise((res) => window.setTimeout(res, 8000))]).catch(() => undefined);
+    void Promise.race([
+      Promise.allSettled([resetAll(), resetTripLogs()]),
+      new Promise((res) => window.setTimeout(res, 8000)),
+    ]).catch(() => undefined);
     setGuestSwipes({});
     setLap({});
     setHistory([]);
     setSeenMatches([]);
     setSavedUnmatched([]);
-    setSavedEaten({});
-    setGuestEaten({});
     setSavedShuffle({});
     setDeckFilter("all");
     setSavedTelemetry({});
@@ -570,14 +513,21 @@ export default function App() {
     bumpTelemetry(actor, (t) => ({ ...t, goldClicks: t.goldClicks + 1 }));
   };
 
+  const backendTag = DATA_BACKEND === "supabase" ? (catalogSource === "supabase" ? " (Postgres)" : " (Postgres cache)") : "";
   const syncLabel =
-    sync === "live" ? "Synced" : sync === "offline" ? "Offline, saved" : sync === "local" ? "Saved on this phone" : "Connecting";
+    sync === "live"
+      ? "Synced" + backendTag
+      : sync === "offline"
+        ? "Offline, saved"
+        : sync === "local"
+          ? "Saved on this phone"
+          : "Connecting";
 
   return (
     <div className="app">
       <header className="top">
         <div className="brand">
-          <FlameIcon size={30} />
+          <FlameIcon size={28} tiled />
           <div>
             <h1>Cotta</h1>
             <p className="tagline">Certified Neapolitan Forno Porno</p>
@@ -640,10 +590,10 @@ export default function App() {
           <section className={"deck-tab" + (blind ? " is-blind" : " is-revealed")} aria-label="Swipe deck">
             <div className="deck-meta">
               <span className="deck-count">
-                {Math.min(doneCount + 1, PIZZAS.length)} / {PIZZAS.length}
+                {Math.min(doneCount + 1, pizzas.length)} / {pizzas.length}
               </span>
               <span className="deck-progress" aria-hidden="true">
-                <span style={{ width: (doneCount / PIZZAS.length) * 100 + "%" }} />
+                <span style={{ width: (pizzas.length ? (doneCount / pizzas.length) * 100 : 0) + "%" }} />
               </span>
               <span className="must-left">★ {MUST_EAT_LIMIT - mustEats} left</span>
               <button
@@ -742,7 +692,7 @@ export default function App() {
                       active={i === 0}
                       onDecide={decide}
                       canMustEat={mustEats < MUST_EAT_LIMIT}
-                      onMustEatBlocked={() => showNotice(OUT_OF_SUPERS)}
+                      onMustEatBlocked={() => showNotice(quips.outOfSupers)}
                       likesLocked={likesLocked}
                       dragProgress={dragProgress}
                       onInspect={i === 0 ? () => setInspectOpen(true) : undefined}
@@ -806,6 +756,9 @@ export default function App() {
         {tab === "matches" && (
           <Suspense fallback={<div className="page-loading">Heating the oven...</div>}>
             <MatchesView
+              pizzas={pizzas}
+              pizzaById={pizzaById}
+              chatPreviews={quips.chatPreviews}
               swipes={guest ? guestSwipes : swipes}
               guest={guest}
               blind={blind}
@@ -814,7 +767,7 @@ export default function App() {
               onToggleEaten={toggleEaten}
               onUpdateEaten={updateEaten}
               onUnmatch={(id) => {
-                const line = UNMATCH_LINES[quipCursor.current % UNMATCH_LINES.length];
+                const line = quips.unmatch[quipCursor.current % quips.unmatch.length];
                 quipCursor.current += 1;
                 showBreakup(line);
                 if (guest) setGuestUnmatched((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -827,6 +780,8 @@ export default function App() {
         {tab === "taste" && (
           <Suspense fallback={<div className="page-loading">Reading the crust...</div>}>
             <TasteView
+              pizzas={pizzas}
+              pizzaById={pizzaById}
               swipes={guest ? guestSwipes : swipes}
               eaten={eaten}
               guest={guest}
@@ -856,11 +811,12 @@ export default function App() {
 
       {reportOpen && (
         <ReportSheet
+          reasons={quips.reportReasons}
           onClose={() => setReportOpen(false)}
           onSelect={() => {
             setReportOpen(false);
             bumpTelemetry(actor, (t) => ({ ...t, reports: t.reports + 1 }));
-            showNotice(REPORT_DONE, 2600);
+            showNotice(quips.reportDone, 2600);
           }}
         />
       )}
@@ -869,7 +825,7 @@ export default function App() {
         <LikeLockSheet remainingMs={(pacing.unlockAt ?? now) - now} onClose={() => setLockOpen(false)} />
       )}
 
-      {goldOpen && <GoldSheet onClose={() => setGoldOpen(false)} />}
+      {goldOpen && <GoldSheet copy={quips.goldCopy} onClose={() => setGoldOpen(false)} />}
 
       {breakup && (
         <div className="notice breakup" role="status">
@@ -912,6 +868,8 @@ export default function App() {
         {activeMatchPizza && (
           <MatchOverlay
             pizza={activeMatchPizza}
+            openingLines={quips.openingLines}
+            compatTails={quips.compatTails}
             onClose={closeMatchOverlay}
             onSee={() => {
               closeMatchOverlay();
