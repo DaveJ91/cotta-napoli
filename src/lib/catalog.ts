@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { PIZZAS, type MargheritaStyle, type Pizza } from "../data/pizzas";
+import {
+  PIZZAS,
+  type CentreBalance,
+  type CharLevel,
+  type CheeseLook,
+  type CrustHeight,
+  type MargheritaStyle,
+  type Pizza,
+} from "../data/pizzas";
 import { DEFAULT_QUIPS, type QuipBank } from "../data/quips";
 import { isSupabaseConfigured, supabase } from "./supabase";
 
-const LS_CATALOG_PIZZAS = "cotta.catalog.pizzas.v1";
+const LS_CATALOG_PIZZAS = "cotta.catalog.pizzas.v2";
 const LS_CATALOG_QUIPS = "cotta.catalog.quips.v1";
 
 export interface PizzaCardRow {
@@ -13,7 +21,10 @@ export interface PizzaCardRow {
   neighbourhood: string;
   address: string;
   style: string;
-  age: number;
+  crust_height: string;
+  char_level: string;
+  centre_balance: string;
+  cheese_look: string;
   bio: string;
   intent: string;
   prompt_label: string;
@@ -30,14 +41,30 @@ export interface QuipRow {
 }
 
 const VALID_STYLES = new Set<MargheritaStyle>(["Classic", "Ruota di Carro", "Canotto", "Contemporary"]);
-const VALID_AGES = new Set<Pizza["age"]>([24, 36, 48, 72]);
+const VALID_CRUST_HEIGHTS = new Set<CrustHeight>(["Thin rim", "Medium puff", "Tall canotto"]);
+const VALID_CHAR_LEVELS = new Set<CharLevel>(["Light bake", "Balanced leopard", "Heavy char"]);
+const VALID_BALANCES = new Set<CentreBalance>(["Saucy", "Balanced", "Cheesy & melty"]);
+const VALID_CHEESES = new Set<CheeseLook>(["Melted fior di latte", "Chunky bufala"]);
 
 export function mapPizzaCardRow(row: PizzaCardRow): Pizza | null {
   if (!row || typeof row.id !== "string" || typeof row.pizzeria !== "string") return null;
   const style: MargheritaStyle = VALID_STYLES.has(row.style as MargheritaStyle)
     ? (row.style as MargheritaStyle)
     : "Classic";
-  const age: Pizza["age"] = VALID_AGES.has(row.age as Pizza["age"]) ? (row.age as Pizza["age"]) : 24;
+  const crustHeight: CrustHeight = VALID_CRUST_HEIGHTS.has(row.crust_height as CrustHeight)
+    ? (row.crust_height as CrustHeight)
+    : "Medium puff";
+  const char: CharLevel = VALID_CHAR_LEVELS.has(row.char_level as CharLevel)
+    ? (row.char_level as CharLevel)
+    : "Balanced leopard";
+  const balance: CentreBalance = VALID_BALANCES.has(row.centre_balance as CentreBalance)
+    ? (row.centre_balance as CentreBalance)
+    : "Balanced";
+  const cheese: CheeseLook = VALID_CHEESES.has(row.cheese_look as CheeseLook)
+    ? (row.cheese_look as CheeseLook)
+    : "Melted fior di latte";
+  const essentials =
+    Array.isArray(row.essentials) && row.essentials.length > 0 ? row.essentials : [crustHeight, char, balance];
   return {
     id: row.id,
     photo: row.photo_url,
@@ -45,13 +72,16 @@ export function mapPizzaCardRow(row: PizzaCardRow): Pizza | null {
     neighbourhood: row.neighbourhood,
     address: row.address,
     style,
-    age,
+    crustHeight,
+    char,
+    balance,
+    cheese,
     bio: row.bio,
     intent: row.intent,
     promptLabel: row.prompt_label || "Looking for",
     prompt: row.prompt || row.bio,
     credit: row.credit ?? "",
-    essentials: Array.isArray(row.essentials) ? row.essentials : [],
+    essentials,
     anthem: row.anthem ?? "",
   };
 }

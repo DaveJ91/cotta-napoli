@@ -15,6 +15,7 @@ export default defineConfig({
             { name: "supabase", test: /node_modules\/@supabase\// },
             { name: "motion", test: /node_modules\/(framer-motion|motion-dom|motion-utils)/ },
             { name: "pizzas-data", test: /src\/data\/pizzas\.ts/ },
+            { name: "reviews-data", test: /src\/data\/reviewsCache\.json/ },
           ],
         },
       },

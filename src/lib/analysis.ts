@@ -1,4 +1,12 @@
-import { PIZZAS, PIZZA_BY_ID, type MargheritaStyle, type Pizza } from "../data/pizzas";
+import {
+  PIZZAS,
+  PIZZA_BY_ID,
+  type CentreBalance,
+  type CharLevel,
+  type CrustHeight,
+  type MargheritaStyle,
+  type Pizza,
+} from "../data/pizzas";
 import type { EatenMap } from "./eaten";
 import { swipeKey, type Swipe, type SwipeMap, type UserId } from "./store";
 
@@ -195,28 +203,27 @@ export function profileRoasts(
     };
   }
 
-  const tall = (st: MargheritaStyle) => st === "Canotto" || st === "Ruota di Carro";
   const bias = (u: UserId) => {
     const list = userSwipes(swipes, u, pizzas);
-    const tallCards = list.filter((s) => tall(pizzaById[s.pizzaId]?.style ?? "Classic"));
-    const lowCards = list.filter((s) => !tall(pizzaById[s.pizzaId]?.style ?? "Classic"));
+    const tallCards = list.filter((s) => pizzaById[s.pizzaId]?.crustHeight === "Tall canotto");
+    const thinCards = list.filter((s) => pizzaById[s.pizzaId]?.crustHeight === "Thin rim");
     const tallRate = tallCards.length ? tallCards.filter(isYes).length / tallCards.length : null;
-    const lowRate = lowCards.length ? lowCards.filter(isYes).length / lowCards.length : null;
-    return { tallRate, lowRate, gap: tallRate !== null && lowRate !== null ? tallRate - lowRate : null };
+    const thinRate = thinCards.length ? thinCards.filter(isYes).length / thinCards.length : null;
+    return { tallRate, thinRate, gap: tallRate !== null && thinRate !== null ? tallRate - thinRate : null };
   };
   const bd = bias("david");
   const ba = bias("ale");
   const describe = (name: string, b: ReturnType<typeof bias>) => {
     if (b.gap === null) return name + ": not enough data";
     const pts = Math.round(b.gap * 100);
-    if (pts >= 20) return name + ": shamelessly into tall crusts (+" + pts + ")";
-    if (pts <= -20) return name + ": prefers them short (+" + -pts + " for low crusts)";
+    if (pts >= 20) return name + ": shamelessly into tall rims (+" + pts + ")";
+    if (pts <= -20) return name + ": prefers thin rims (+" + -pts + " for thin crusts)";
     return name + ": refreshingly unbiased";
   };
   const shallow: Roast = {
     title: "Crust Height Bias",
     headline: "Unmeasured",
-    detail: describe("David", bd) + ". " + describe("Ale", ba) + ". Tall means Canotto or Ruota di Carro.",
+    detail: describe("David", bd) + ". " + describe("Ale", ba) + ". Compares tall canotto rims against thin rims.",
   };
   if (bd.gap !== null || ba.gap !== null) {
     const gd = bd.gap ?? -9;
@@ -381,7 +388,9 @@ export interface SoloAnalytics {
   revealedSeen: number;
   revealedYesRate: number | null;
   styles: RateRow[];
-  fermentation: RateRow[];
+  crustHeights: RateRow[];
+  charLevels: RateRow[];
+  balances: RateRow[];
   neighbourhoods: RateRow[];
   longestYesRun: number;
   longestPassRun: number;
@@ -417,8 +426,16 @@ export function soloAnalytics(list: Swipe[], pizzaById: Record<string, Pizza> = 
     rateRow(g.label, list.filter((s) => g.match(pizzaById[s.pizzaId]?.style ?? "Classic"))),
   );
 
-  const fermentation = ([24, 36, 48, 72] as const).map((h) =>
-    rateRow(h + "h rise", list.filter((s) => pizzaById[s.pizzaId]?.age === h)),
+  const crustHeights = (["Thin rim", "Medium puff", "Tall canotto"] as readonly CrustHeight[]).map((h) =>
+    rateRow(h, list.filter((s) => pizzaById[s.pizzaId]?.crustHeight === h)),
+  );
+
+  const charLevels = (["Light bake", "Balanced leopard", "Heavy char"] as readonly CharLevel[]).map((c) =>
+    rateRow(c, list.filter((s) => pizzaById[s.pizzaId]?.char === c)),
+  );
+
+  const balances = (["Saucy", "Balanced", "Cheesy & melty"] as readonly CentreBalance[]).map((b) =>
+    rateRow(b, list.filter((s) => pizzaById[s.pizzaId]?.balance === b)),
   );
 
   const byHood = new Map<string, Swipe[]>();
@@ -476,7 +493,9 @@ export function soloAnalytics(list: Swipe[], pizzaById: Record<string, Pizza> = 
     revealedSeen: revealed.length,
     revealedYesRate: pctOf(revealed.filter(isYes).length, revealed.length),
     styles,
-    fermentation,
+    crustHeights,
+    charLevels,
+    balances,
     neighbourhoods,
     longestYesRun,
     longestPassRun,

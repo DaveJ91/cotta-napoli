@@ -1,14 +1,16 @@
 {
-  "name": "napoli-slice-match",
+  "name": "cotta-napoli",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "check": "npx eslint . && npm run lint && npx tsc -b --pretty false && npm test && node scripts/check-guardrails.mjs",
     "db:seed:generate": "node scripts/generate-supabase-seed.mjs",
+    "db:enrich-reviews": "node scripts/enrich-google-reviews.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

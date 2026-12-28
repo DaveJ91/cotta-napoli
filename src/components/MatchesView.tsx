@@ -5,6 +5,7 @@ import { TIER_LABEL, TIER_NOTE, USER_LABEL, isYes, rankMatches, type RankedRow, 
 import type { EatenMap } from "../lib/eaten";
 import { mapsUrl, napoliMapUrl } from "../lib/links";
 import type { Swipe, SwipeMap, UserId } from "../lib/store";
+import { PizzaInspectSheet } from "./PizzaInspectSheet";
 
 const BracketSheet = lazy(() => import("./BracketSheet").then((m) => ({ default: m.BracketSheet })));
 
@@ -64,6 +65,7 @@ export function MatchesView({
 }) {
   const [filter, setFilter] = useState<EatenFilter>("all");
   const [bracketOpen, setBracketOpen] = useState(false);
+  const [inspectPizza, setInspectPizza] = useState<Pizza | null>(null);
 
   const visibleByTier = useMemo(() => {
     const ranked = guest ? guestRank(swipes, pizzaById) : rankMatches(swipes, pizzas);
@@ -160,11 +162,20 @@ export function MatchesView({
                 const isEaten = !!trip?.eaten;
                 return (
                   <li key={row.pizza.id} className={"row" + (isEaten ? " row-eaten" : "")}>
-                    <img className="thumb" src={row.pizza.photo} alt="" loading="lazy" />
+                    <button
+                      type="button"
+                      className="thumb-btn"
+                      onClick={() => setInspectPizza(row.pizza)}
+                      aria-label={"Inspect " + row.pizza.pizzeria + " scores and reviews"}
+                    >
+                      <img className="thumb" src={row.pizza.photo} alt="" loading="lazy" />
+                    </button>
                     <div className="row-body">
                       <div className="row-top">
                         <div className="row-title-block">
-                          <div className="row-name">{row.pizza.pizzeria}</div>
+                          <button type="button" className="row-name-btn" onClick={() => setInspectPizza(row.pizza)}>
+                            {row.pizza.pizzeria}
+                          </button>
                           <div className="row-meta">
                             {row.pizza.neighbourhood} · {STYLE_LABEL[row.pizza.style]}
                           </div>
@@ -250,6 +261,10 @@ export function MatchesView({
             onClose={() => setBracketOpen(false)}
           />
         </Suspense>
+      )}
+
+      {inspectPizza && (
+        <PizzaInspectSheet pizza={inspectPizza} blind={false} onClose={() => setInspectPizza(null)} />
       )}
     </section>
   );

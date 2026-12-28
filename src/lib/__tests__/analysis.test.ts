@@ -70,6 +70,10 @@ describe("soloAnalytics & compareUsers", () => {
     expect(dStats.longestYesRun).toBe(2);
     expect(dStats.blindYesRate).toBe(0);
     expect(dStats.revealedYesRate).toBe(100);
+    expect(dStats.crustHeights.map((r) => r.label)).toEqual(["Thin rim", "Medium puff", "Tall canotto"]);
+    expect(dStats.charLevels.map((r) => r.label)).toEqual(["Light bake", "Balanced leopard", "Heavy char"]);
+    expect(dStats.balances.map((r) => r.label)).toEqual(["Saucy", "Balanced", "Cheesy & melty"]);
+    expect(dStats.crustHeights.reduce((sum, r) => sum + r.seen, 0)).toBe(3);
     expect(blindVerdict(dStats)).toContain("jumps 100 points");
 
     const cmp = compareUsers(swipes);

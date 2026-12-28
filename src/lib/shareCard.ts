@@ -51,13 +51,13 @@ function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, scale = 
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Pillowy Board 1 clay squircle tile
+  // Pillowy Farina Tipo 00 ivory porcelain tile
   ctx.save();
-  ctx.shadowColor = "rgba(154, 120, 96, 0.26)";
+  ctx.shadowColor = "rgba(138, 124, 106, 0.24)";
   ctx.shadowBlur = 16;
   ctx.shadowOffsetX = 4;
   ctx.shadowOffsetY = 5;
-  ctx.fillStyle = "#F6EFE8";
+  ctx.fillStyle = "#F6F2EB";
   roundRect(ctx, 0, 0, 64, 64, 18);
   ctx.fill();
   ctx.restore();
@@ -82,17 +82,17 @@ function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, scale = 
 
 function drawCardPanel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius = 32) {
   ctx.save();
-  ctx.shadowColor = "rgba(154, 120, 96, 0.22)";
+  ctx.shadowColor = "rgba(138, 124, 106, 0.20)";
   ctx.shadowBlur = 24;
   ctx.shadowOffsetX = 8;
   ctx.shadowOffsetY = 10;
-  ctx.fillStyle = "#F6EFE8";
+  ctx.fillStyle = "#F6F2EB";
   roundRect(ctx, x, y, w, h, radius);
   ctx.fill();
   ctx.restore();
 
   ctx.save();
-  ctx.strokeStyle = "rgba(140, 102, 78, 0.12)";
+  ctx.strokeStyle = "rgba(138, 124, 106, 0.12)";
   ctx.lineWidth = 2;
   roundRect(ctx, x, y, w, h, radius);
   ctx.stroke();
@@ -114,26 +114,26 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
 
-  const serif = '"Playfair Display", "Iowan Old Style", Georgia, serif';
-  const sans = '"Plus Jakarta Sans", "Avenir Next", "Helvetica Neue", Arial, sans-serif';
+  const serif = '"Newsreader", "Big Caslon", Baskerville, Georgia, serif';
+  const sans = '"Outfit", "Avenir Next", "Helvetica Neue", Arial, sans-serif';
 
-  // Background Board 1 sunlit clay-blush fill
-  ctx.fillStyle = "#F0E6DE";
+  // Background Farina Tipo 00 flour-ivory ceramic fill
+  ctx.fillStyle = "#EFEAE1";
   ctx.fillRect(0, 0, W, H);
 
   // Subtle decorative border
-  ctx.strokeStyle = "rgba(140, 102, 78, 0.14)";
+  ctx.strokeStyle = "rgba(138, 124, 106, 0.14)";
   ctx.lineWidth = 2;
   roundRect(ctx, 36, 36, W - 72, H - 72, 44);
   ctx.stroke();
 
   // Header
   drawFlame(ctx, 78, 80, 1.35);
-  ctx.fillStyle = "#2B1D17";
-  ctx.font = "700 66px " + serif;
-  ctx.fillText("Cotta", 180, 134);
+  ctx.fillStyle = "#2B211C";
+  ctx.font = "italic 600 72px " + serif;
+  ctx.fillText("cotta.", 180, 134);
 
-  ctx.fillStyle = "#9F391F";
+  ctx.fillStyle = "#8A2D1E";
   ctx.font = "700 21px " + sans;
   ctx.fillText(guest ? "NAPOLI 2027 · GUEST TASTE CARD" : "NAPOLI 2027 · COUPLE MATCH CARD", 182, 166);
 
@@ -164,15 +164,15 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
       ? "-"
       : cmp.pct + "%";
 
-  ctx.fillStyle = "#C24B2D";
-  ctx.font = "700 132px " + serif;
+  ctx.fillStyle = "#A93A28";
+  ctx.font = "600 132px " + serif;
   ctx.fillText(heroNum, 120, 356);
 
-  ctx.fillStyle = "#2B1D17";
-  ctx.font = "700 34px " + serif;
+  ctx.fillStyle = "#2B211C";
+  ctx.font = "600 34px " + serif;
   ctx.fillText(guest ? "Margherita yes rate" : "Crust agreement", 448, 286);
 
-  ctx.fillStyle = "#6E5A50";
+  ctx.fillStyle = "#6A5E56";
   ctx.font = "500 24px " + sans;
   const heroSub = guest
     ? solo.count + " Margheritas swiped · avg look " + (solo.avgDwell ? (solo.avgDwell / 1000).toFixed(1) + "s" : "-")
@@ -198,10 +198,10 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
   for (const label of pills) {
     ctx.font = "600 21px " + sans;
     const tw = ctx.measureText(label).width + 40;
-    ctx.fillStyle = "#E7DBD1";
+    ctx.fillStyle = "#E5DED2";
     roundRect(ctx, px, 412, tw, 48, 24);
     ctx.fill();
-    ctx.fillStyle = "#2B1D17";
+    ctx.fillStyle = "#2B211C";
     ctx.fillText(label, px + 20, 444);
     px += tw + 16;
   }
@@ -223,19 +223,19 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
   } else {
     topList.forEach((row, idx) => {
       const ry = 674 + idx * 88;
-      ctx.fillStyle = "#E7DBD1";
+      ctx.fillStyle = "#E5DED2";
       roundRect(ctx, 116, ry, W - 232, 72, 22);
       ctx.fill();
 
-      ctx.fillStyle = "#C24B2D";
-      ctx.font = "700 30px " + serif;
+      ctx.fillStyle = "#A93A28";
+      ctx.font = "600 30px " + serif;
       ctx.fillText("#" + (idx + 1), 140, ry + 47);
 
-      ctx.fillStyle = "#2B1D17";
-      ctx.font = "700 28px " + serif;
+      ctx.fillStyle = "#2B211C";
+      ctx.font = "600 28px " + serif;
       ctx.fillText(row.pizza.pizzeria, 200, ry + 36);
 
-      ctx.fillStyle = "#6E5A50";
+      ctx.fillStyle = "#6A5E56";
       ctx.font = "500 20px " + sans;
       ctx.fillText(row.pizza.neighbourhood + " · " + row.pizza.style, 200, ry + 61);
 
@@ -243,7 +243,7 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
         row.tier === "double" ? "485°C Double" : row.tier === "super" ? "Super Match" : guest ? "Your Pick" : "Both Yes";
       ctx.font = "700 18px " + sans;
       const bw = ctx.measureText(badge).width + 28;
-      ctx.fillStyle = row.tier === "double" || row.tier === "super" ? "#C9933B" : "#2E6644";
+      ctx.fillStyle = row.tier === "double" || row.tier === "super" ? "#C4923B" : "#2F6840";
       roundRect(ctx, W - 134 - bw, ry + 18, bw, 36, 18);
       ctx.fill();
       ctx.fillStyle = "#FFF9F4";

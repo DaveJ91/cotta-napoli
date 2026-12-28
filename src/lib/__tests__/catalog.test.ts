@@ -10,23 +10,31 @@ describe("mapPizzaCardRow", () => {
       pizzeria: "L'Antica Pizzeria da Michele",
       neighbourhood: "Forcella",
       address: "Via Cesare Sersale 1, Napoli",
-      style: "Classic",
-      age: 24,
+      style: "Ruota di Carro",
+      crust_height: "Thin rim",
+      char_level: "Balanced leopard",
+      centre_balance: "Saucy",
+      cheese_look: "Melted fior di latte",
       bio: "Short king",
       intent: "Dinner",
       prompt_label: "Looking for",
       prompt: "Someone willing to queue.",
       credit: "Napoli map gallery",
-      essentials: ["28cm", "460°C"],
+      essentials: ["Thin rim", "Balanced leopard", "Saucy"],
       anthem: "Brick oven crackle",
     });
     expect(pizza).not.toBeNull();
     expect(pizza?.pizzeria).toBe("L'Antica Pizzeria da Michele");
+    expect(pizza?.style).toBe("Ruota di Carro");
+    expect(pizza?.crustHeight).toBe("Thin rim");
+    expect(pizza?.char).toBe("Balanced leopard");
+    expect(pizza?.balance).toBe("Saucy");
+    expect(pizza?.cheese).toBe("Melted fior di latte");
     expect(pizza?.promptLabel).toBe("Looking for");
-    expect(pizza?.essentials).toEqual(["28cm", "460°C"]);
+    expect(pizza?.essentials).toEqual(["Thin rim", "Balanced leopard", "Saucy"]);
   });
 
-  it("coerces unknown style/age cleanly to safe defaults", () => {
+  it("coerces unknown style and visual traits cleanly to safe defaults", () => {
     const pizza = mapPizzaCardRow({
       id: "custom-1",
       photo_url: "./photos/x.jpg",
@@ -34,7 +42,10 @@ describe("mapPizzaCardRow", () => {
       neighbourhood: "Vomero",
       address: "Via X, Napoli",
       style: "Experimental",
-      age: 99,
+      crust_height: "Unknown",
+      char_level: "Burnt",
+      centre_balance: "Soggy",
+      cheese_look: "Cheddar",
       bio: "Bio",
       intent: "Intent",
       prompt_label: "",
@@ -44,10 +55,13 @@ describe("mapPizzaCardRow", () => {
       anthem: "Oven hum",
     });
     expect(pizza?.style).toBe("Classic");
-    expect(pizza?.age).toBe(24);
+    expect(pizza?.crustHeight).toBe("Medium puff");
+    expect(pizza?.char).toBe("Balanced leopard");
+    expect(pizza?.balance).toBe("Balanced");
+    expect(pizza?.cheese).toBe("Melted fior di latte");
     expect(pizza?.promptLabel).toBe("Looking for");
     expect(pizza?.prompt).toBe("Bio");
-    expect(pizza?.essentials).toEqual([]);
+    expect(pizza?.essentials).toEqual(["Medium puff", "Balanced leopard", "Balanced"]);
   });
 });
 

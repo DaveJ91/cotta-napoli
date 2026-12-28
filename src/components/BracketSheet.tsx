@@ -82,7 +82,7 @@ export function BracketSheet({
             <p className="gold-kicker">Bracket Champion</p>
             <h2>{state.champion.pizzeria}</h2>
             <p className="bracket-meta">
-              {state.champion.neighbourhood} · {STYLE_LABEL[state.champion.style]} · {state.champion.age}h rise
+              {state.champion.neighbourhood} · {STYLE_LABEL[state.champion.style]} · {state.champion.crustHeight} · {state.champion.char}
             </p>
             <div className="bracket-winner-photo">
               <img src={state.champion.photo} alt={"Margherita at " + state.champion.pizzeria} />
@@ -142,7 +142,7 @@ export function BracketSheet({
                     </div>
                     <div className="bracket-card-body">
                       <div className="bracket-card-name">
-                        {blindBracket ? "Margherita, " + pizza.age + "h" : pizza.pizzeria}
+                        {blindBracket ? "Margherita · " + pizza.char : pizza.pizzeria}
                       </div>
                       <div className="bracket-card-meta">
                         {blindBracket ? STYLE_LABEL[pizza.style] : pizza.neighbourhood + " · " + STYLE_LABEL[pizza.style]}
