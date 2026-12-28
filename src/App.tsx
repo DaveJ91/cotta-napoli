@@ -795,6 +795,7 @@ export default function App() {
           blind={blind}
           canMustEat={mustEats < MUST_EAT_LIMIT}
           likesLocked={likesLocked}
+          onToggleBlind={handleToggleBlind}
           onClose={() => setInspectOpen(false)}
           onDecideButton={press}
         />

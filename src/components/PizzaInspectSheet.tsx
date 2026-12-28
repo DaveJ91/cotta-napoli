@@ -12,11 +12,12 @@ interface PizzaInspectSheetProps {
   blind: boolean;
   canMustEat?: boolean;
   likesLocked?: boolean;
+  onToggleBlind?: () => void;
   onClose: () => void;
   onDecideButton?: (decision: Decision) => void;
 }
 
-function RedactedText({
+function BlurredText({
   text,
   pizza,
   blind,
@@ -27,14 +28,19 @@ function RedactedText({
   blind: boolean;
   extraTerms?: readonly string[];
 }) {
-  const segments = useMemo(() => redactSegments(text, pizza, blind, extraTerms), [text, pizza, blind, extraTerms]);
+  // Always compute spoiler segments so toggling Blind Mode smoothly transitions blur in place.
+  const segments = useMemo(() => redactSegments(text, pizza, true, extraTerms), [text, pizza, extraTerms]);
   return (
     <>
       {segments.map((seg, idx) =>
         seg.redacted ? (
-          <mark key={idx} className="redacted-bar" aria-label="Redacted pizzeria name">
-            REDACTED
-          </mark>
+          <span
+            key={idx}
+            className={"blurred-spoiler" + (blind ? " is-blind" : "")}
+            aria-label={blind ? "Hidden in Blind Mode" : undefined}
+          >
+            {seg.text}
+          </span>
         ) : (
           <span key={idx}>{seg.text}</span>
         ),
@@ -48,6 +54,7 @@ export function PizzaInspectSheet({
   blind,
   canMustEat = true,
   likesLocked = false,
+  onToggleBlind,
   onClose,
   onDecideButton,
 }: PizzaInspectSheetProps) {
@@ -124,14 +131,25 @@ export function PizzaInspectSheet({
             <span className="inspect-style-pill">{STYLE_LABEL[pizza.style]}</span>
           </div>
 
-          {!blind ? (
+          <div className="inspect-place-row">
             <p className="inspect-place">
-              <strong>{pizza.pizzeria}</strong> · {pizza.neighbourhood}
-              <span className="inspect-addr">{pizza.address}</span>
+              <span className={"blurred-spoiler" + (blind ? " is-blind" : "")}>
+                <strong>{pizza.pizzeria}</strong> · {pizza.neighbourhood}
+              </span>
+              <span className={"inspect-addr blurred-spoiler" + (blind ? " is-blind" : "")}>{pizza.address}</span>
             </p>
-          ) : (
-            <p className="inspect-blind-note">Blind Mode on: pizzeria name is redacted in reviews until you swipe.</p>
-          )}
+            {onToggleBlind && (
+              <button
+                type="button"
+                className={"blind inspect-blind-toggle" + (blind ? " on" : "")}
+                onClick={onToggleBlind}
+                aria-pressed={blind}
+                aria-label={blind ? "Turn Blind Mode off to reveal names" : "Turn Blind Mode on to blur names"}
+              >
+                <span className="blind-dot" /> Blind {blind ? "on" : "off"}
+              </button>
+            )}
+          </div>
 
           <div className="chip-row" aria-label="Observed visual traits">
             {[pizza.crustHeight, pizza.char, pizza.balance, pizza.cheese].map((trait) => (
@@ -186,7 +204,7 @@ export function PizzaInspectSheet({
           <div className="inspect-block">
             <span className="inspect-label">Bio</span>
             <p className="inspect-text">
-              <RedactedText text={pizza.bio} pizza={pizza} blind={blind} extraTerms={history?.redactTerms} />
+              <BlurredText text={pizza.bio} pizza={pizza} blind={blind} extraTerms={history?.redactTerms} />
             </p>
           </div>
 
@@ -194,26 +212,26 @@ export function PizzaInspectSheet({
             <div className="inspect-block history-block">
               <div className="reviews-head">
                 <span className="inspect-label">Pizzeria history</span>
-                {blind && <span className="reviews-redacted-tag">Names redacted</span>}
+                {blind && <span className="reviews-redacted-tag">Names blurred</span>}
               </div>
               {(history.founded || history.owners) && (
                 <div className="history-meta">
                   {history.founded && (
                     <span className="history-pill">
                       <strong>Est.</strong>{" "}
-                      <RedactedText text={history.founded} pizza={pizza} blind={blind} extraTerms={history.redactTerms} />
+                      <BlurredText text={history.founded} pizza={pizza} blind={blind} extraTerms={history.redactTerms} />
                     </span>
                   )}
                   {history.owners && (
                     <span className="history-pill">
                       <strong>Behind the oven:</strong>{" "}
-                      <RedactedText text={history.owners} pizza={pizza} blind={blind} extraTerms={history.redactTerms} />
+                      <BlurredText text={history.owners} pizza={pizza} blind={blind} extraTerms={history.redactTerms} />
                     </span>
                   )}
                 </div>
               )}
               <p className="inspect-text history-story">
-                <RedactedText text={history.story} pizza={pizza} blind={blind} extraTerms={history.redactTerms} />
+                <BlurredText text={history.story} pizza={pizza} blind={blind} extraTerms={history.redactTerms} />
               </p>
             </div>
           )}
@@ -232,7 +250,7 @@ export function PizzaInspectSheet({
             <div className="reviews-head">
               <span className="inspect-label">Google reviews</span>
               {blind && intel?.google?.reviews?.length ? (
-                <span className="reviews-redacted-tag">Name redacted</span>
+                <span className="reviews-redacted-tag">Names blurred</span>
               ) : null}
             </div>
             {intel?.google?.reviews && intel.google.reviews.length > 0 ? (
@@ -247,7 +265,7 @@ export function PizzaInspectSheet({
                       {rev.relativeTime && <span className="review-time">{rev.relativeTime}</span>}
                     </div>
                     <p className="review-body">
-                      "<RedactedText text={rev.text} pizza={pizza} blind={blind} extraTerms={history?.redactTerms} />"
+                      "<BlurredText text={rev.text} pizza={pizza} blind={blind} extraTerms={history?.redactTerms} />"
                     </p>
                   </li>
                 ))}
