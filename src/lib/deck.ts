@@ -30,6 +30,16 @@ function mulberry32(seed: number): () => number {
   };
 }
 
+/** Generates a cryptographically strong random seed string for per-session deck ordering. */
+export function randomShuffleSeed(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const buf = new Uint32Array(2);
+    crypto.getRandomValues(buf);
+    return buf[0].toString(36) + "-" + buf[1].toString(36);
+  }
+  return Math.random().toString(36).slice(2) + "-" + Date.now().toString(36);
+}
+
 /** Deterministic Fisher-Yates shuffle that does not mutate the input array. */
 export function seededShuffle<T>(items: readonly T[], seedKey: string): T[] {
   const out = items.slice();
