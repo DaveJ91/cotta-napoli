@@ -74,6 +74,18 @@ export default function App() {
   const [savedBlind, setBlind] = useLocalState<boolean>("cotta.blind", true);
   const [guestBlind, setGuestBlind] = useState(true);
   const blind = guest ? guestBlind : savedBlind;
+  const [theme, setTheme] = useLocalState<"light" | "dark">("cotta.theme", "light");
+  const dark = theme === "dark";
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#1B1715" : "#EFEAE1");
+  }, [theme, dark]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((t) => (t === "dark" ? "light" : "dark"));
+  }, [setTheme]);
 
   const [deckFilter, setDeckFilter] = useState<DeckFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -546,7 +558,13 @@ export default function App() {
           )}
           {guest && (
             <div className="guest-controls">
-              <ControlPills blind={blind} onGoldClick={handleGoldClick} onToggleBlind={handleToggleBlind} />
+              <ControlPills
+                blind={blind}
+                dark={dark}
+                onGoldClick={handleGoldClick}
+                onToggleBlind={handleToggleBlind}
+                onToggleTheme={handleToggleTheme}
+              />
             </div>
           )}
         </div>
@@ -616,7 +634,15 @@ export default function App() {
               >
                 {activeFilter === "all" ? "Filter" : activeFilter === "partner" ? "Partner" : activeFilter}
               </button>
-              {!guest && <ControlPills blind={blind} onGoldClick={handleGoldClick} onToggleBlind={handleToggleBlind} />}
+              {!guest && (
+                <ControlPills
+                  blind={blind}
+                  dark={dark}
+                  onGoldClick={handleGoldClick}
+                  onToggleBlind={handleToggleBlind}
+                  onToggleTheme={handleToggleTheme}
+                />
+              )}
             </div>
 
             {filtersOpen && (
@@ -759,6 +785,7 @@ export default function App() {
               swipes={guest ? guestSwipes : swipes}
               guest={guest}
               blind={blind}
+              dark={dark}
               unmatched={unmatched}
               eaten={eaten}
               onToggleEaten={toggleEaten}
@@ -782,6 +809,7 @@ export default function App() {
               swipes={guest ? guestSwipes : swipes}
               eaten={eaten}
               guest={guest}
+              dark={dark}
               syncLabel={guest ? "Guest view, not saved" : syncLabel}
               pendingCount={guest ? 0 : pendingCount}
               viewer={user}
@@ -795,17 +823,20 @@ export default function App() {
         )}
       </main>
 
-      {inspectOpen && current && (
-        <PizzaInspectSheet
-          pizza={current}
-          blind={blind}
-          canMustEat={mustEats < MUST_EAT_LIMIT}
-          likesLocked={likesLocked}
-          onToggleBlind={handleToggleBlind}
-          onClose={() => setInspectOpen(false)}
-          onDecideButton={press}
-        />
-      )}
+      <AnimatePresence>
+        {inspectOpen && current && (
+          <PizzaInspectSheet
+            key={"inspect-" + current.id}
+            pizza={current}
+            blind={blind}
+            canMustEat={mustEats < MUST_EAT_LIMIT}
+            likesLocked={likesLocked}
+            onToggleBlind={handleToggleBlind}
+            onClose={() => setInspectOpen(false)}
+            onDecideButton={press}
+          />
+        )}
+      </AnimatePresence>
 
       {reportOpen && (
         <ReportSheet

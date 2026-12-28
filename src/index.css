@@ -61,6 +61,85 @@
   color-scheme: light;
 }
 
+/* Basalto Vesuviano dark mode: volcanic charcoal neumorphism + glowing terracotta & gold */
+[data-theme="dark"] {
+  --bg: #1B1715;
+  --surface: #25201D;
+  --surface-elevated: #2D2723;
+  --surface-convex: linear-gradient(145deg, #2E2824 0%, #1F1B18 100%);
+  --surface-card: linear-gradient(155deg, #2C2622 0%, #201C19 100%);
+  --surface-concave: linear-gradient(145deg, #161311 0%, #27221E 100%);
+  --well: #161311;
+  --text-primary: #F4EDE4;
+  --text-secondary: #B1A397;
+  --accent-tomato: #E0634D;
+  --accent-tomato-deep: #F0826D;
+  --accent-basil: #4D9E66;
+  --accent-basil-deep: #62B77C;
+  --accent-gold: #E4B25E;
+  --accent-gold-fill: #CE973E;
+  --pass: #9A8F86;
+  --on-accent: #FCF9F4;
+  --hairline: rgba(255, 242, 228, 0.08);
+  --hairline-dark: rgba(0, 0, 0, 0.45);
+
+  --neu-raised:
+    -7px -7px 16px rgba(255, 240, 224, 0.045),
+    8px 8px 20px rgba(0, 0, 0, 0.56),
+    inset 1px 1px 2px rgba(255, 242, 228, 0.07),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.35);
+  --neu-raised-sm:
+    -4px -4px 10px rgba(255, 240, 224, 0.045),
+    5px 5px 12px rgba(0, 0, 0, 0.52),
+    inset 1px 1px 2px rgba(255, 242, 228, 0.065),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.30);
+  --neu-pill:
+    -5px -5px 12px rgba(255, 240, 224, 0.045),
+    6px 6px 14px rgba(0, 0, 0, 0.54),
+    inset 1px 1px 2px rgba(255, 242, 228, 0.07),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.32);
+  --neu-pressed:
+    inset 4px 4px 10px rgba(0, 0, 0, 0.58),
+    inset -3px -3px 8px rgba(255, 240, 224, 0.04);
+  --neu-inset:
+    inset 4px 4px 10px rgba(0, 0, 0, 0.54),
+    inset -3px -3px 8px rgba(255, 240, 224, 0.04);
+  --neu-inset-sm:
+    inset 2.5px 2.5px 6px rgba(0, 0, 0, 0.50),
+    inset -2px -2px 5px rgba(255, 240, 224, 0.04);
+  --focus: 0 0 0 3px rgba(224, 99, 77, 0.45);
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .sheet {
+  box-shadow: 0 -12px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 242, 228, 0.08);
+}
+[data-theme="dark"] .sheet-back {
+  background: rgba(10, 8, 7, 0.66);
+}
+[data-theme="dark"] .stamp {
+  background: rgba(27, 23, 21, 0.90);
+}
+[data-theme="dark"] .inspect-trigger,
+[data-theme="dark"] .inspect-zoom-badge {
+  background: rgba(20, 17, 15, 0.80);
+}
+[data-theme="dark"] .leaflet-control-zoom a {
+  background: var(--surface) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--hairline) !important;
+}
+[data-theme="dark"] .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(0.86) contrast(0.92) saturate(0.65);
+}
+[data-theme="dark"] .leaflet-control-attribution {
+  background: rgba(27, 23, 21, 0.78) !important;
+  color: var(--text-secondary) !important;
+}
+[data-theme="dark"] .leaflet-control-attribution a {
+  color: var(--accent-gold) !important;
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; overflow-x: clip; }
 body {
@@ -1577,3 +1656,271 @@ details.details-card > summary + * { margin-top: 12px; }
   color: var(--text-primary);
 }
 .row-name-btn:active { box-shadow: none; }
+
+/* ---------- V5: Basalto Dark Toggle, Spring Grabber, Shimmer/Sheen, Guides, Napoli Map & Crawls ---------- */
+.theme-toggle {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-convex);
+  box-shadow: var(--neu-raised-sm);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: color 180ms ease, transform 160ms ease;
+}
+.theme-toggle:hover { color: var(--text-primary); }
+.theme-toggle.on { color: var(--accent-gold); }
+@media (max-width: 440px) {
+  .guest-controls { gap: 6px; }
+  .guest-controls .gold-long { display: none; }
+  .guest-controls .gold-short { display: inline; }
+  .guest-controls .gold-pill { padding: 0 11px; }
+  .guest-controls .blind { padding: 0 10px 0 6px; gap: 6px; font-size: 12px; }
+  .theme-toggle { width: 34px; height: 34px; }
+}
+
+.inspect-sheet { padding-top: 4px; }
+.inspect-sheet::before { display: none; }
+.inspect-grab-zone {
+  padding: 8px 0 12px;
+  display: flex;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+}
+.inspect-grab-zone:active { cursor: grabbing; }
+.inspect-grab-pill {
+  width: 44px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+}
+
+.card-photo-wrap {
+  background: linear-gradient(110deg, var(--well) 8%, var(--surface-elevated) 24%, var(--well) 40%);
+  background-size: 200% 100%;
+  animation: photo-shimmer 1.4s ease-in-out infinite;
+}
+.card-photo {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.card-photo.is-loaded { opacity: 1; }
+@keyframes photo-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+.card-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: -10%;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 250, 244, 0.55) 50%, transparent 68%);
+  mix-blend-mode: overlay;
+  z-index: 2;
+}
+
+.score-avpn { color: var(--accent-basil-deep); }
+.score-centenarie { color: var(--text-primary); }
+.reviews-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+/* Matches mode switcher: List / Napoli Map / Pizza Crawls */
+.matches-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 14px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+}
+.mode-tab {
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.mode-tab.on {
+  background: var(--surface-convex);
+  color: var(--text-primary);
+  box-shadow: var(--neu-raised-sm);
+}
+
+/* Interactive Napoli Map */
+.napoli-map-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.map-scope { display: flex; gap: 6px; }
+.map-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.leg-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.leg-dot.gold { background: var(--accent-gold-fill); }
+.leg-dot.tomato { background: var(--accent-tomato); }
+.leg-dot.basil { background: var(--accent-basil); }
+
+.map-stage {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--neu-raised);
+  height: 440px;
+}
+.map-canvas {
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.map-card {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 450;
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), var(--neu-raised-sm);
+}
+.map-card-thumb {
+  width: 74px;
+  height: 74px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex: none;
+}
+.map-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.map-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.map-card-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  color: var(--on-accent);
+}
+.map-card-badge.gold { background: var(--accent-gold-fill); }
+.map-card-badge.tomato { background: var(--accent-tomato); }
+.map-card-badge.basil { background: var(--accent-basil); }
+.map-card-badge.muted { background: var(--pass); }
+.map-card-score { font-size: 11.5px; font-weight: 700; color: var(--accent-gold); }
+.map-card-name {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-card-meta { font-size: 12px; color: var(--text-secondary); }
+.map-card-actions { display: flex; gap: 6px; margin-top: 3px; }
+.map-card-btn { min-height: 32px; padding: 0 12px; font-size: 12px; }
+.map-card-close { min-height: 32px; padding: 0 10px; font-size: 12px; }
+
+/* Walkable Pizza Crawl Planner */
+.crawl-list { display: flex; flex-direction: column; gap: 14px; }
+.crawl-card {
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--surface-card);
+  box-shadow: var(--neu-raised-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.crawl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.crawl-title { font-size: 19px; line-height: 1.2; color: var(--text-primary); }
+.crawl-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+.crawl-stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.crawl-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-tomato-deep);
+  background: var(--well);
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+}
+.crawl-avg { font-size: 11.5px; font-weight: 700; color: var(--accent-gold); }
+.crawl-stops { display: flex; flex-wrap: wrap; gap: 7px; }
+.crawl-stop-pill {
+  border: 0;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.crawl-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-tomato);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.crawl-stop-score { font-size: 11.5px; color: var(--accent-gold); font-weight: 700; }
+.crawl-route-btn {
+  width: 100%;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-photo-wrap { animation: none; }
+}

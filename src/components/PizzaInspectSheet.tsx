@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { motion, useDragControls, type PanInfo } from "framer-motion";
 import { historyFor } from "../data/history";
 import { STYLE_LABEL, type Pizza } from "../data/pizzas";
 import { formatReviewCount, intelFor } from "../data/reviews";
 import { mapsUrl, napoliMapUrl } from "../lib/links";
 import { redactSegments } from "../lib/redact";
+import { sortReviewsPizzaFirst } from "../lib/reviewSort";
 import type { Decision } from "../lib/store";
 import { HeartIcon, StarIcon, XIcon } from "./Icons";
 
@@ -49,6 +51,8 @@ function BlurredText({
   );
 }
 
+const SHEET_SPRING = { type: "spring" as const, stiffness: 360, damping: 34, mass: 0.85 };
+
 export function PizzaInspectSheet({
   pizza,
   blind,
@@ -60,8 +64,13 @@ export function PizzaInspectSheet({
 }: PizzaInspectSheetProps) {
   const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState({ x: 50, y: 45 });
+  const dragControls = useDragControls();
   const intel = useMemo(() => intelFor(pizza.id), [pizza.id]);
   const history = useMemo(() => historyFor(pizza.id), [pizza.id]);
+  const sortedReviews = useMemo(
+    () => (intel?.google?.reviews ? sortReviewsPizzaFirst(intel.google.reviews) : []),
+    [intel],
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -87,29 +96,63 @@ export function PizzaInspectSheet({
     setOrigin({ x, y });
   };
 
+  const handleSheetDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 95 || info.velocity.y > 480) {
+      onClose();
+    }
+  };
+
   const decideFromInspect = (decision: Decision) => {
     onClose();
     onDecideButton?.(decision);
   };
 
   const googleReviewsUrl = intel?.google?.url ?? mapsUrl(pizza);
+  const guides = intel?.guides;
   const hasScores = Boolean(
     intel?.google ||
       intel?.tripAdvisor ||
-      intel?.guides?.top50Pizza ||
-      intel?.guides?.gamberoRosso ||
-      intel?.guides?.michelinGuide,
+      guides?.top50Pizza ||
+      guides?.gamberoRosso ||
+      guides?.michelinGuide ||
+      guides?.avpn ||
+      guides?.leCentenarie,
   );
 
   return (
-    <div className="sheet-back inspect-back" onClick={onClose}>
-      <div
+    <motion.div
+      className="sheet-back inspect-back"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.22 }}
+      onClick={onClose}
+    >
+      <motion.div
         className="sheet inspect-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={blind ? "Inspect mystery Margherita" : "Inspect " + pizza.pizzeria}
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={SHEET_SPRING}
+        drag="y"
+        dragControls={dragControls}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0.04, bottom: 0.55 }}
+        onDragEnd={handleSheetDragEnd}
         onClick={(e) => e.stopPropagation()}
       >
+        <div
+          className="inspect-grab-zone"
+          aria-hidden="true"
+          onPointerDown={(e) => dragControls.start(e)}
+        >
+          <span className="inspect-grab-pill" />
+        </div>
+
         <div className="inspect-scroll">
           <button
             type="button"
@@ -186,16 +229,25 @@ export function PizzaInspectSheet({
                     {intel.tripAdvisor.reviewCount ? " (" + formatReviewCount(intel.tripAdvisor.reviewCount) + ")" : ""}
                   </span>
                 )}
-                {intel?.guides?.top50Pizza && (
-                  <span className="score-pill score-guide">🏆 {intel.guides.top50Pizza}</span>
-                )}
-                {intel?.guides?.gamberoRosso && (
+                {guides?.gamberoRosso && (
                   <span className="score-pill score-guide">
-                    🍕 Gambero Rosso {intel.guides.gamberoRosso} Spicchi
+                    🍕 Gambero Rosso {guides.gamberoRosso} Spicchi
+                    {guides.gamberoRossoScore ? " · " + guides.gamberoRossoScore + "/100" : ""}
                   </span>
                 )}
-                {intel?.guides?.michelinGuide && (
+                {guides?.top50Pizza && (
+                  <span className="score-pill score-guide">🏆 {guides.top50Pizza}</span>
+                )}
+                {guides?.michelinGuide && (
                   <span className="score-pill score-michelin">✦ Michelin Guide</span>
+                )}
+                {guides?.avpn && (
+                  <span className="score-pill score-avpn">
+                    ✓ Official AVPN{typeof guides.avpn === "string" ? " " + guides.avpn : ""}
+                  </span>
+                )}
+                {guides?.leCentenarie && (
+                  <span className="score-pill score-centenarie">🏛 Le Centenarie</span>
                 )}
               </div>
             </div>
@@ -249,13 +301,16 @@ export function PizzaInspectSheet({
           <div className="inspect-block reviews-block">
             <div className="reviews-head">
               <span className="inspect-label">Google reviews</span>
-              {blind && intel?.google?.reviews?.length ? (
-                <span className="reviews-redacted-tag">Names blurred</span>
-              ) : null}
+              <div className="reviews-badges">
+                {sortedReviews.length > 0 && <span className="reviews-redacted-tag">Pizza-first</span>}
+                {blind && sortedReviews.length > 0 ? (
+                  <span className="reviews-redacted-tag">Names blurred</span>
+                ) : null}
+              </div>
             </div>
-            {intel?.google?.reviews && intel.google.reviews.length > 0 ? (
+            {sortedReviews.length > 0 ? (
               <ul className="reviews-list">
-                {intel.google.reviews.map((rev, idx) => (
+                {sortedReviews.map((rev, idx) => (
                   <li key={idx} className="review-item">
                     <div className="review-meta">
                       <span className="review-stars" aria-label={rev.rating + " out of 5 stars"}>
@@ -297,7 +352,7 @@ export function PizzaInspectSheet({
 
           {!blind && (
             <div className="inspect-links">
-              <a className="btn" href={intel?.google?.url ?? mapsUrl(pizza)} target="_blank" rel="noreferrer">
+              <a className="btn" href={googleReviewsUrl} target="_blank" rel="noreferrer">
                 Google Maps
               </a>
               <a className="btn" href={napoliMapUrl(pizza)} target="_blank" rel="noreferrer">
@@ -347,7 +402,7 @@ export function PizzaInspectSheet({
             Close
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

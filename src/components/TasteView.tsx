@@ -83,6 +83,7 @@ export function TasteView({
   syncLabel,
   pendingCount,
   guest = false,
+  dark = false,
   viewer,
   telemetry,
   laps,
@@ -97,6 +98,7 @@ export function TasteView({
   syncLabel: string;
   pendingCount: number;
   guest?: boolean;
+  dark?: boolean;
   viewer: UserId;
   telemetry: TelemetryMap;
   laps: Record<string, { seen: string[]; loops: number }>;
@@ -124,10 +126,10 @@ export function TasteView({
   const handleShareCard = async () => {
     setBusyCard(true);
     try {
-      const outcome = await shareMatchCard(swipes, guest, viewer);
-      onNotify(outcome === "shared" ? "Match card ready to share." : "Match card PNG saved.");
+      const outcome = await shareMatchCard(swipes, guest, viewer, dark);
+      onNotify(outcome === "shared" ? "Taste DNA story card ready." : "Taste DNA story PNG saved.");
     } catch {
-      onNotify("Could not generate match card.");
+      onNotify("Could not generate Taste DNA card.");
     } finally {
       setBusyCard(false);
     }
