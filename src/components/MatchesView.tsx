@@ -117,7 +117,7 @@ export function MatchesView({
         <div>
           <h2 className="page-title">The Shortlist</h2>
           <p className="page-sub">
-            {guest ? "Your guest shortlist. Nothing here is saved." : "Ranked by how much you both wanted it. Names revealed."}
+            {guest ? "Your guest shortlist, saved locally in this browser." : "Ranked by how much you both wanted it. Names revealed."}
           </p>
         </div>
         {total >= 2 && (

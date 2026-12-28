@@ -149,7 +149,7 @@ export function TasteView({
         <div>
           <h2 className="page-title">Taste Profile</h2>
           <p className="page-sub">
-            {guest ? "Your guest session analytics. Nothing here is saved." : "Swipe analytics for " + USER_SWITCH_LABEL[viewer] + ". Blind Margherita edition."}
+            {guest ? "Your guest session analytics, saved locally in this browser." : "Swipe analytics for " + USER_SWITCH_LABEL[viewer] + ". Blind Margherita edition."}
           </p>
         </div>
         <button type="button" className="btn share-card-btn" disabled={busyCard} onClick={() => void handleShareCard()}>
@@ -475,42 +475,46 @@ export function TasteView({
           Photos: real Margheritas from each pizzeria, via Scatti di Gusto, TasteAtlas, Flickr and local photography.
         </p>
 
-        {!guest && (
-          <div className="taste-footer">
+        <div className="taste-footer">
+          {!guest && (
             <button className="share-guest" type="button" onClick={() => void onShare()}>
               Share guest link
             </button>
-            <div className="reset-box">
-              {!confirm ? (
-                <button className="btn reset-btn" type="button" onClick={() => setConfirm(true)}>
-                  Reset all data
-                </button>
-              ) : (
-                <div className="reset-confirm" role="group" aria-label="Confirm reset">
-                  <p>Reset all swipes and analytics for David and Ale? This cannot be undone.</p>
-                  <div className="reset-actions">
-                    <button
-                      className="btn primary"
-                      type="button"
-                      disabled={busyReset}
-                      onClick={async () => {
-                        setBusyReset(true);
-                        await onReset();
-                        setBusyReset(false);
-                        setConfirm(false);
-                      }}
-                    >
-                      Yes, reset everything
-                    </button>
-                    <button className="btn" type="button" onClick={() => setConfirm(false)} disabled={busyReset}>
-                      Cancel
-                    </button>
-                  </div>
+          )}
+          <div className="reset-box">
+            {!confirm ? (
+              <button className="btn reset-btn" type="button" onClick={() => setConfirm(true)}>
+                {guest ? "Reset guest data" : "Reset all data"}
+              </button>
+            ) : (
+              <div className="reset-confirm" role="group" aria-label="Confirm reset">
+                <p>
+                  {guest
+                    ? "Reset your local guest swipes and likes in this browser? This cannot be undone."
+                    : "Reset all swipes and analytics for David and Ale? This cannot be undone."}
+                </p>
+                <div className="reset-actions">
+                  <button
+                    className="btn primary"
+                    type="button"
+                    disabled={busyReset}
+                    onClick={async () => {
+                      setBusyReset(true);
+                      await onReset();
+                      setBusyReset(false);
+                      setConfirm(false);
+                    }}
+                  >
+                    {guest ? "Yes, reset guest data" : "Yes, reset everything"}
+                  </button>
+                  <button className="btn" type="button" onClick={() => setConfirm(false)} disabled={busyReset}>
+                    Cancel
+                  </button>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </section>
   );

@@ -1994,6 +1994,14 @@ details.details-card > summary + * { margin-top: 12px; }
   70% { transform: translateY(1.5px) scale(0.997); }
   100% { transform: translateY(0) scale(1); }
 }
+.deck-empty-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .deck.oven-thump, .reaction-burst { animation: none; display: none; }
 }

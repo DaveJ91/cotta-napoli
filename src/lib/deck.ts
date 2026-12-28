@@ -73,8 +73,5 @@ export function buildDeck({ pizzas, seenIds, filter, seedKey, partnerYesIds }: B
     return p.style === filter;
   });
   const seen = new Set(seenIds);
-  const remaining = filtered.filter((p) => !seen.has(p.id));
-  if (remaining.length > 0) return remaining;
-  // Loop automatically only for the unfiltered main deck; narrow filters show a clear empty state.
-  return filter === "all" ? filtered : [];
+  return filtered.filter((p) => !seen.has(p.id));
 }

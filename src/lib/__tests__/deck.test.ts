@@ -57,13 +57,13 @@ describe("buildDeck", () => {
     expect(queue.map((p) => p.id)).toEqual([PIZZAS[3].id]);
   });
 
-  it("loops automatically only on the unfiltered deck when all cards are seen", () => {
-    const looped = buildDeck({
+  it("returns an empty deck once all cards in the lap are seen (no silent infinite loop)", () => {
+    const done = buildDeck({
       pizzas: PIZZAS,
       seenIds: PIZZAS.map((p) => p.id),
       filter: "all",
       seedKey: "david:0:0",
     });
-    expect(looped).toHaveLength(PIZZAS.length);
+    expect(done).toEqual([]);
   });
 });
