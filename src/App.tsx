@@ -5,7 +5,7 @@ import { FlameIcon } from "./components/FlameIcon";
 import { FlagIcon, HeartIcon, StarIcon, UndoIcon, XIcon } from "./components/Icons";
 import { PizzaInspectSheet } from "./components/PizzaInspectSheet";
 import { GoldSheet, LikeLockSheet, ReportSheet } from "./components/Sheets";
-import { SwipeCard, type SwipeCardHandle } from "./components/SwipeCard";
+import { SwipeCard, type ExitIntent, type SwipeCardHandle } from "./components/SwipeCard";
 import {
   USER_SWITCH_LABEL,
   get,
@@ -97,10 +97,11 @@ export default function App() {
   const [savedTelemetry, setSavedTelemetry] = useLocalState<TelemetryMap>("cotta.telemetry", {});
   const [guestTelemetry, setGuestTelemetry] = useState<TelemetryMap>({});
   const telemetryMap = guest ? guestTelemetry : savedTelemetry;
+  const [exitIntents, setExitIntents] = useState<Record<string, ExitIntent>>({});
+  const [restoredId, setRestoredId] = useState<string | null>(null);
 
   const cardRef = useRef<SwipeCardHandle>(null);
   const shownAt = useRef<number>(0);
-  const busy = useRef(false);
   const toastTimer = useRef<number | undefined>(undefined);
   const noticeTimer = useRef<number | undefined>(undefined);
   const breakupTimer = useRef<number | undefined>(undefined);
@@ -226,13 +227,18 @@ export default function App() {
 
   useEffect(() => {
     shownAt.current = Date.now();
-    busy.current = false;
   }, [current?.id, user]);
 
-  const decide = useCallback(
-    (decision: Decision) => {
+  const commitSwipe = useCallback(
+    (decision: Decision, velocity?: { x: number; y: number }) => {
       if (!current) return;
       const pizza = current;
+      const cardKey = actor + "_" + lapState.loops + "_" + shuffleSeed + "_" + pizza.id;
+      setExitIntents((prev) => ({
+        ...prev,
+        [cardKey]: { decision, vx: velocity?.x, vy: velocity?.y },
+      }));
+      setRestoredId(null);
       const ts = Date.now();
       const elapsed = shownAt.current ? ts - shownAt.current : 200;
       const dwellMs = Math.max(200, elapsed);
@@ -335,6 +341,8 @@ export default function App() {
       actor,
       setLap,
       lapState.seen,
+      lapState.loops,
+      shuffleSeed,
       bumpTelemetry,
       showToast,
     ],
@@ -342,21 +350,22 @@ export default function App() {
 
   const press = useCallback(
     (decision: Decision) => {
-      if (!current || busy.current) return;
+      if (!current) return;
       if (decision !== "left" && likesLocked) {
         setNow(Date.now());
         setLockOpen(true);
+        cardRef.current?.nudge(decision);
         buzz(8);
         return;
       }
       if (decision === "up" && mustEats >= MUST_EAT_LIMIT) {
         showNotice(quips.outOfSupers);
+        cardRef.current?.nudge(decision);
         return;
       }
-      busy.current = true;
-      cardRef.current?.fly(decision);
+      commitSwipe(decision);
     },
-    [current, likesLocked, mustEats, quips.outOfSupers, showNotice],
+    [current, likesLocked, mustEats, quips.outOfSupers, showNotice, commitSwipe],
   );
 
   const undo = useCallback(() => {
@@ -387,6 +396,7 @@ export default function App() {
       });
     }
     setHistory((h) => h.slice(0, -1));
+    setRestoredId(last.pizzaId);
     streak.current = { left: 0, yes: 0 };
     bumpTelemetry(actor, (t) => ({ ...t, undos: t.undos + 1, curYesStreak: 0, curPassStreak: 0 }));
     showToast("Undo", "Crawling back to your ex, are we?", "left");
@@ -460,8 +470,9 @@ export default function App() {
     setInspectOpen(false);
     showNotice("All data cleared. Fresh deck.");
     streak.current = { left: 0, yes: 0 };
-    busy.current = false;
     shownAt.current = Date.now();
+    setExitIntents({});
+    setRestoredId(null);
     setTab("deck");
   };
 
@@ -503,7 +514,7 @@ export default function App() {
         <div className="brand">
           <FlameIcon size={28} tiled />
           <div>
-            <h1>Cotta</h1>
+            <h1>cotta.</h1>
             <p className="tagline">Certified Neapolitan Forno Porno</p>
           </div>
         </div>
@@ -651,31 +662,38 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                deck
-                  .slice(0, 3)
-                  .map((p, i) => ({ p, i }))
-                  .reverse()
-                  .map(({ p, i }) => (
-                    <SwipeCard
-                      key={actor + "_" + lapState.loops + "_" + shuffleSeed + "_" + p.id}
-                      ref={i === 0 ? cardRef : undefined}
-                      pizza={p}
-                      blind={blind}
-                      depth={i}
-                      active={i === 0}
-                      onDecide={decide}
-                      canMustEat={mustEats < MUST_EAT_LIMIT}
-                      onMustEatBlocked={() => showNotice(quips.outOfSupers)}
-                      likesLocked={likesLocked}
-                      dragProgress={dragProgress}
-                      onInspect={i === 0 ? () => setInspectOpen(true) : undefined}
-                      onLikeBlocked={() => {
-                        setNow(Date.now());
-                        setLockOpen(true);
-                        buzz(8);
-                      }}
-                    />
-                  ))
+                <AnimatePresence initial={false} custom={exitIntents}>
+                  {deck
+                    .slice(0, 3)
+                    .map((p, i) => ({ p, i }))
+                    .reverse()
+                    .map(({ p, i }) => {
+                      const cardKey = actor + "_" + lapState.loops + "_" + shuffleSeed + "_" + p.id;
+                      return (
+                        <SwipeCard
+                          key={cardKey}
+                          cardKey={cardKey}
+                          ref={i === 0 ? cardRef : undefined}
+                          pizza={p}
+                          blind={blind}
+                          depth={i}
+                          active={i === 0}
+                          restored={i === 0 && restoredId === p.id}
+                          onCommitSwipe={commitSwipe}
+                          canMustEat={mustEats < MUST_EAT_LIMIT}
+                          onMustEatBlocked={() => showNotice(quips.outOfSupers)}
+                          likesLocked={likesLocked}
+                          dragProgress={dragProgress}
+                          onInspect={i === 0 ? () => setInspectOpen(true) : undefined}
+                          onLikeBlocked={() => {
+                            setNow(Date.now());
+                            setLockOpen(true);
+                            buzz(8);
+                          }}
+                        />
+                      );
+                    })}
+                </AnimatePresence>
               )}
             </div>
 

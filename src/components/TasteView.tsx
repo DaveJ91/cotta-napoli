@@ -244,9 +244,19 @@ export function TasteView({
             <Meter key={r.label} label={r.label} sub={r.seen + " seen"} pct={r.rate} value={r.seen ? pctText(r.rate) : "-"} tone="basil" wide />
           ))}
 
-          <div className="sub-head">Fermentation</div>
-          {a.fermentation.map((r) => (
+          <div className="sub-head">Cornicione height</div>
+          {a.crustHeights.map((r) => (
             <Meter key={r.label} label={r.label} sub={r.seen + " seen"} pct={r.rate} value={r.seen ? pctText(r.rate) : "-"} tone="gold" wide />
+          ))}
+
+          <div className="sub-head">Char &amp; leopard spotting</div>
+          {a.charLevels.map((r) => (
+            <Meter key={r.label} label={r.label} sub={r.seen + " seen"} pct={r.rate} value={r.seen ? pctText(r.rate) : "-"} wide />
+          ))}
+
+          <div className="sub-head">Centre balance</div>
+          {a.balances.map((r) => (
+            <Meter key={r.label} label={r.label} sub={r.seen + " seen"} pct={r.rate} value={r.seen ? pctText(r.rate) : "-"} tone="basil" wide />
           ))}
 
           <div className="sub-head">Top neighbourhoods</div>
