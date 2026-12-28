@@ -40,7 +40,9 @@ function trimSnippet(raw, maxLen = 360) {
   return (cut || clean.slice(0, maxLen).trim()) + "...";
 }
 
-async function fetchGooglePlace(pizza) {
+const refreshAll = process.argv.includes("--refresh");
+
+async function queryGoogleText(textQuery) {
   const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
     method: "POST",
     headers: {
@@ -50,7 +52,7 @@ async function fetchGooglePlace(pizza) {
         "places.id,places.displayName,places.rating,places.userRatingCount,places.googleMapsUri,places.reviews",
     },
     body: JSON.stringify({
-      textQuery: `${pizza.pizzeria}, ${pizza.address}`,
+      textQuery,
       languageCode: "en",
       maxResultCount: 1,
     }),
@@ -60,11 +62,19 @@ async function fetchGooglePlace(pizza) {
     throw new Error(`Google Places HTTP ${res.status}: ${errText.slice(0, 1200)}`);
   }
   const data = await res.json();
-  const place = data.places?.[0];
+  return data.places?.[0] ?? null;
+}
+
+async function fetchGooglePlace(pizza) {
+  let place = await queryGoogleText(`${pizza.pizzeria}, ${pizza.address}`);
+  if (!place || typeof place.rating !== "number") {
+    place = await queryGoogleText(`${pizza.pizzeria}, Napoli, Italy`);
+  }
   if (!place || typeof place.rating !== "number") return null;
+  // Google Places API (New) returns up to 5 reviews per place. Keep all available reviews.
   const reviews = (place.reviews ?? [])
     .filter((r) => r?.text?.text)
-    .slice(0, 4)
+    .slice(0, 5)
     .map((r) => ({
       author: String(r.authorAttribution?.displayName || "Google reviewer").replace(/\u2014/g, "-"),
       rating: Number(r.rating) || 5,
@@ -114,8 +124,8 @@ let skipped = 0;
 for (const pizza of pizzas) {
   const placeKey = (pizza.pizzeria + "|" + pizza.address).toLowerCase();
   const existing = cache[pizza.id] ?? {};
-  const needsGoogle = googleKey && !existing.google;
-  const needsTA = tripAdvisorKey && !existing.tripAdvisor;
+  const needsGoogle = googleKey && (refreshAll || !existing.google || (existing.google.reviews?.length ?? 0) < 5);
+  const needsTA = tripAdvisorKey && (refreshAll || !existing.tripAdvisor);
   if (!needsGoogle && !needsTA) {
     skipped += 1;
     continue;
