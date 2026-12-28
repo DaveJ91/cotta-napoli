@@ -244,7 +244,6 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
             )}
           </span>
         </div>
-        <div className="card-bio">{pizza.bio}</div>
         {active && (
           <div className="chip-row" aria-label="Pizza essentials">
             {pizza.essentials.map((e) => (
