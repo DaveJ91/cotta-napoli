@@ -3,7 +3,7 @@ import { motion, useDragControls, type PanInfo } from "framer-motion";
 import { historyFor } from "../data/history";
 import { STYLE_LABEL, type Pizza } from "../data/pizzas";
 import { formatReviewCount, intelFor } from "../data/reviews";
-import { mapsUrl, napoliMapUrl } from "../lib/links";
+import { googleMapsUrl } from "../lib/links";
 import { redactSegments } from "../lib/redact";
 import { sortReviewsPizzaFirst } from "../lib/reviewSort";
 import type { Decision } from "../lib/store";
@@ -107,7 +107,7 @@ export function PizzaInspectSheet({
     onDecideButton?.(decision);
   };
 
-  const googleReviewsUrl = intel?.google?.url ?? mapsUrl(pizza);
+  const googleReviewsUrl = googleMapsUrl(pizza);
   const guides = intel?.guides;
   const hasScores = Boolean(
     intel?.google ||
@@ -353,10 +353,7 @@ export function PizzaInspectSheet({
           {!blind && (
             <div className="inspect-links">
               <a className="btn" href={googleReviewsUrl} target="_blank" rel="noreferrer">
-                Google Maps
-              </a>
-              <a className="btn" href={napoliMapUrl(pizza)} target="_blank" rel="noreferrer">
-                Napoli Map
+                Open in Google Maps
               </a>
               {intel?.tripAdvisor?.url && (
                 <a className="btn" href={intel.tripAdvisor.url} target="_blank" rel="noreferrer">

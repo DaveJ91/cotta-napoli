@@ -464,7 +464,7 @@ export function TasteView({
         </details>
 
         <p className="credits">
-          Photos: real Margheritas from each pizzeria, via Scatti di Gusto, TasteAtlas, Flickr and our Napoli map gallery.
+          Photos: real Margheritas from each pizzeria, via Scatti di Gusto, TasteAtlas, Flickr and local photography.
         </p>
 
         {!guest && (
