@@ -255,7 +255,7 @@ export function PizzaInspectSheet({
             </div>
             {intel?.google?.reviews && intel.google.reviews.length > 0 ? (
               <ul className="reviews-list">
-                {intel.google.reviews.slice(0, 3).map((rev, idx) => (
+                {intel.google.reviews.map((rev, idx) => (
                   <li key={idx} className="review-item">
                     <div className="review-meta">
                       <span className="review-stars" aria-label={rev.rating + " out of 5 stars"}>
