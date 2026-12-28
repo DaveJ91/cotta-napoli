@@ -32,12 +32,16 @@ export const DATA_BACKEND: "supabase" | "firebase" = isSupabaseConfigured ? "sup
 const LS_SWIPES = "cotta.swipes.v1";
 const LS_PENDING = "cotta.pending.v1";
 
+const PRESERVED_PREF_KEYS = new Set(["cotta.theme", "cotta.user"]);
+
 export function clearCottaStorage() {
   try {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith("cotta.")) keys.push(k);
+      if (k && k.startsWith("cotta.") && !PRESERVED_PREF_KEYS.has(k) && !k.startsWith("cotta.guest.")) {
+        keys.push(k);
+      }
     }
     for (const k of keys) localStorage.removeItem(k);
   } catch {
@@ -123,8 +127,8 @@ type Pending = Record<string, "set" | "delete">;
 
 export function useSwipeStore(persistLocal = true) {
   const [remote, setRemote] = useState<SwipeMap>({});
-  const [local, setLocal] = useState<SwipeMap>(() => readJson<SwipeMap>(LS_SWIPES, {}));
-  const [pending, setPending] = useState<Pending>(() => readJson<Pending>(LS_PENDING, {}));
+  const [local, setLocal] = useState<SwipeMap>(() => (persistLocal ? readJson<SwipeMap>(LS_SWIPES, {}) : {}));
+  const [pending, setPending] = useState<Pending>(() => (persistLocal ? readJson<Pending>(LS_PENDING, {}) : {}));
   const [sync, setSync] = useState<SyncState>("connecting");
   const [fromCache, setFromCache] = useState(true);
   const pendingRef = useRef(pending);

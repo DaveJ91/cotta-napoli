@@ -75,7 +75,10 @@ export default function App() {
 
   const { pizzas, pizzaById, quips, source: catalogSource } = useCottaCatalog();
   const { swipes, putSwipe, removeSwipe, resetAll, sync, pendingCount } = useSwipeStore(!guest);
-  const { eaten, toggleEaten, updateEaten, resetTripLogs } = useTripLogStore(!guest);
+  const { eaten, toggleEaten, updateEaten, resetTripLogs } = useTripLogStore(
+    !guest,
+    guest ? "cotta.guest.eaten.v1" : undefined,
+  );
   const [guestSwipes, setGuestSwipes] = useLocalState<SwipeMap>("cotta.guest.swipes", {});
   const [guestLap, setGuestLap] = useLocalState<{ seen: string[]; loops: number }>("cotta.guest.lap", {
     seen: [],
@@ -197,6 +200,10 @@ export default function App() {
     () => (guest ? Object.values(guestSwipes) : Object.values(swipes).filter((s) => s.user === user)),
     [guest, guestSwipes, swipes, user],
   );
+  const mySwipesRef = useRef<Swipe[]>(mySwipes);
+  useEffect(() => {
+    mySwipesRef.current = mySwipes;
+  }, [mySwipes]);
   const effectiveSeenIds = useMemo(() => {
     if (lapState.loops > 0) return lapState.seen;
     const merged = new Set(lapState.seen);
@@ -281,7 +288,8 @@ export default function App() {
       const cardKey = actor + "_" + lapState.loops + "_" + shuffleSeed + "_" + pizza.id;
       if (committedCardKey.current === cardKey) return;
       const ts = Date.now();
-      const livePacing = likePacing(mySwipes, ts);
+      const liveList = mySwipesRef.current;
+      const livePacing = likePacing(liveList, ts);
       if (decision !== "left" && livePacing.locked) {
         setNow(ts);
         setLockOpen(true);
@@ -289,7 +297,8 @@ export default function App() {
         buzz(8);
         return;
       }
-      if (decision === "up" && mustEats >= MUST_EAT_LIMIT) {
+      const liveMustEats = liveList.filter((s) => s.decision === "up").length;
+      if (decision === "up" && liveMustEats >= MUST_EAT_LIMIT) {
         showNotice(quips.outOfSupers);
         cardRef.current?.nudge(decision);
         return;
@@ -303,22 +312,29 @@ export default function App() {
       const elapsed = shownAt.current ? ts - shownAt.current : 200;
       const dwellMs = Math.max(200, elapsed);
       const previous = guest ? guestSwipes[swipeGuestKey(pizza.id)] : get(swipes, user, pizza.id);
+      const nextRecord: Swipe = {
+        user: guest ? "david" : user,
+        pizzaId: pizza.id,
+        decision,
+        dwellMs,
+        blindMode: blind,
+        createdAt: previous?.createdAt ?? ts,
+        updatedAt: ts,
+      };
+      // Synchronously update ref so rapid keyboard/button presses cannot sneak past 10-like or 3-Must-Eat caps.
+      mySwipesRef.current = [...liveList.filter((s) => s.pizzaId !== pizza.id), nextRecord];
       if (guest) {
         const key = swipeGuestKey(pizza.id);
         setGuestSwipes((prev) => ({
           ...prev,
-          [key]: {
-            user: "david",
-            pizzaId: pizza.id,
-            decision,
-            dwellMs,
-            blindMode: blind,
-            createdAt: prev[key]?.createdAt ?? ts,
-            updatedAt: ts,
-          },
+          [key]: nextRecord,
         }));
       } else {
         putSwipe({ user, pizzaId: pizza.id, decision, dwellMs, blindMode: blind });
+      }
+      if (decision === "right" || decision === "up") {
+        if (guest) setGuestUnmatched((prev) => (prev.includes(pizza.id) ? prev.filter((id) => id !== pizza.id) : prev));
+        else setSavedUnmatched((prev) => (prev.includes(pizza.id) ? prev.filter((id) => id !== pizza.id) : prev));
       }
       setNow(ts);
       const advanceLap = (cur: { seen: string[]; loops: number }) => {
@@ -415,8 +431,6 @@ export default function App() {
       pizzas,
       quips,
       swipes,
-      mySwipes,
-      mustEats,
       user,
       blind,
       putSwipe,
@@ -425,6 +439,8 @@ export default function App() {
       guestSwipes,
       setGuestSwipes,
       setGuestLap,
+      setGuestUnmatched,
+      setSavedUnmatched,
       actor,
       setLap,
       effectiveSeenIds,
@@ -517,7 +533,7 @@ export default function App() {
   useEffect(() => {
     if (tab !== "deck" || reportOpen || goldOpen || showLockSheet || inspectOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
@@ -568,10 +584,12 @@ export default function App() {
   const resetEverything = async () => {
     committedCardKey.current = null;
     if (guest) {
+      await resetTripLogs();
       setGuestSwipes({});
       setGuestLap({ seen: [], loops: 0 });
       setGuestUnmatched([]);
       setGuestTelemetry({});
+      mySwipesRef.current = [];
       setHistory([]);
       setShuffleSeeds((prev) => ({ ...prev, guest: randomShuffleSeed() }));
       setDeckFilter("all");
