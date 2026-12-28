@@ -1,9 +1,12 @@
-const SHELL_CACHE = "cotta-shell-v1";
+const SHELL_CACHE = "cotta-shell-v2";
 const PHOTO_CACHE = "cotta-photos-v1";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(["./", "./index.html", "./favicon.svg", "./manifest.webmanifest"])).catch(() => undefined),
+    caches
+      .open(SHELL_CACHE)
+      .then((cache) => cache.addAll(["./", "./index.html", "./favicon.svg", "./manifest.webmanifest"]))
+      .catch(() => undefined),
   );
   self.skipWaiting();
 });
@@ -34,7 +37,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(req);
         if (cached) return cached;
         const res = await fetch(req);
-        if (res.ok) cache.put(req, res.clone());
+        if (res.ok && res.status === 200) cache.put(req, res.clone());
         return res;
       }),
     );
@@ -42,15 +45,24 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Network-first with cache fallback for HTML, JS, and CSS assets.
+  // Never serve index.html for failed JS/CSS chunk requests (avoids MIME errors on updates).
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res.ok) {
+        if (res.ok && res.status === 200) {
           const clone = res.clone();
           caches.open(SHELL_CACHE).then((cache) => cache.put(req, clone));
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html"))),
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        if (req.mode === "navigate") {
+          const fallback = await caches.match("./index.html");
+          if (fallback) return fallback;
+        }
+        return Response.error();
+      }),
   );
 });

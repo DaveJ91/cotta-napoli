@@ -12,18 +12,18 @@ interface TripLogRow {
   updated_at: number;
 }
 
-function readLocalEaten(): EatenMap {
+function readLocalEaten(storageKey: string): EatenMap {
   try {
-    const raw = localStorage.getItem(LS_EATEN);
+    const raw = localStorage.getItem(storageKey);
     return raw ? (JSON.parse(raw) as EatenMap) : {};
   } catch {
     return {};
   }
 }
 
-function writeLocalEaten(map: EatenMap) {
+function writeLocalEaten(storageKey: string, map: EatenMap) {
   try {
-    localStorage.setItem(LS_EATEN, JSON.stringify(map));
+    localStorage.setItem(storageKey, JSON.stringify(map));
   } catch {
     /* ignore */
   }
@@ -38,21 +38,21 @@ function rowToEntry(row: TripLogRow): EatenEntry {
   };
 }
 
-export function useTripLogStore(persist = true) {
-  const [eaten, setEaten] = useState<EatenMap>(() => (persist ? readLocalEaten() : {}));
+export function useTripLogStore(syncRemote = true, storageKey = LS_EATEN) {
+  const [eaten, setEaten] = useState<EatenMap>(() => readLocalEaten(storageKey));
   const eatenRef = useRef(eaten);
 
   const commitLocal = useCallback(
     (next: EatenMap) => {
       eatenRef.current = next;
       setEaten(next);
-      if (persist) writeLocalEaten(next);
+      writeLocalEaten(storageKey, next);
     },
-    [persist],
+    [storageKey],
   );
 
   useEffect(() => {
-    if (!persist || !isSupabaseConfigured || !supabase) return;
+    if (!syncRemote || !isSupabaseConfigured || !supabase) return;
     let active = true;
     const sb = supabase;
 
@@ -91,7 +91,7 @@ export function useTripLogStore(persist = true) {
       active = false;
       void sb.removeChannel(channel);
     };
-  }, [persist, commitLocal]);
+  }, [syncRemote, commitLocal]);
 
   const toggleEaten = useCallback(
     (pizzaId: string) => {
@@ -100,7 +100,7 @@ export function useTripLogStore(persist = true) {
       if (cur?.eaten) {
         delete next[pizzaId];
         commitLocal(next);
-        if (persist && isSupabaseConfigured && supabase) {
+        if (syncRemote && isSupabaseConfigured && supabase) {
           void supabase
             .from("trip_logs")
             .delete()
@@ -113,7 +113,7 @@ export function useTripLogStore(persist = true) {
       const entry: EatenEntry = { eaten: true, visitedAt: now };
       next[pizzaId] = entry;
       commitLocal(next);
-      if (persist && isSupabaseConfigured && supabase) {
+      if (syncRemote && isSupabaseConfigured && supabase) {
         void supabase.from("trip_logs").upsert({
           session_id: SESSION_ID,
           pizza_id: pizzaId,
@@ -125,7 +125,7 @@ export function useTripLogStore(persist = true) {
         });
       }
     },
-    [persist, commitLocal],
+    [syncRemote, commitLocal],
   );
 
   const updateEaten = useCallback(
@@ -134,7 +134,7 @@ export function useTripLogStore(persist = true) {
       const cur = eatenRef.current[pizzaId] ?? { eaten: true, visitedAt: now };
       const updated: EatenEntry = { ...cur, ...patch, eaten: true };
       commitLocal({ ...eatenRef.current, [pizzaId]: updated });
-      if (persist && isSupabaseConfigured && supabase) {
+      if (syncRemote && isSupabaseConfigured && supabase) {
         void supabase.from("trip_logs").upsert({
           session_id: SESSION_ID,
           pizza_id: pizzaId,
@@ -146,15 +146,15 @@ export function useTripLogStore(persist = true) {
         });
       }
     },
-    [persist, commitLocal],
+    [syncRemote, commitLocal],
   );
 
   const resetTripLogs = useCallback(async () => {
     commitLocal({});
-    if (persist && isSupabaseConfigured && supabase) {
+    if (syncRemote && isSupabaseConfigured && supabase) {
       await supabase.from("trip_logs").delete().eq("session_id", SESSION_ID);
     }
-  }, [persist, commitLocal]);
+  }, [syncRemote, commitLocal]);
 
   return { eaten, toggleEaten, updateEaten, resetTripLogs };
 }
