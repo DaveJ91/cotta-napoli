@@ -1,16 +1,22 @@
 import { lazy, Suspense, useMemo, useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { STYLE_LABEL, type Pizza } from "../data/pizzas";
 import { chatForWith } from "../data/quips";
+import { intelFor } from "../data/reviews";
 import { TIER_LABEL, TIER_NOTE, USER_LABEL, isYes, rankMatches, type RankedRow, type Tier } from "../lib/analysis";
+import { buildCrawlZones } from "../lib/crawls";
 import type { EatenMap } from "../lib/eaten";
 import { mapsUrl, napoliMapUrl } from "../lib/links";
 import type { Swipe, SwipeMap, UserId } from "../lib/store";
+import { MapPinIcon } from "./Icons";
 import { PizzaInspectSheet } from "./PizzaInspectSheet";
 
 const BracketSheet = lazy(() => import("./BracketSheet").then((m) => ({ default: m.BracketSheet })));
+const NapoliMapView = lazy(() => import("./NapoliMapView").then((m) => ({ default: m.NapoliMapView })));
 
 const TIERS: Tier[] = ["double", "super", "both", "onesided"];
 type EatenFilter = "all" | "todo" | "eaten";
+type MatchesMode = "list" | "map" | "crawls";
 
 function guestRank(swipes: SwipeMap, pizzaById: Record<string, Pizza>): Record<Tier, RankedRow[]> {
   const out: Record<Tier, RankedRow[]> = {
@@ -45,6 +51,7 @@ export function MatchesView({
   swipes,
   guest,
   blind,
+  dark = false,
   unmatched,
   eaten,
   onUnmatch,
@@ -57,12 +64,14 @@ export function MatchesView({
   swipes: SwipeMap;
   guest: boolean;
   blind: boolean;
+  dark?: boolean;
   unmatched: string[];
   eaten: EatenMap;
   onUnmatch: (id: string) => void;
   onToggleEaten: (id: string) => void;
   onUpdateEaten: (id: string, patch: { rating?: number; note?: string }) => void;
 }) {
+  const [mode, setMode] = useState<MatchesMode>("list");
   const [filter, setFilter] = useState<EatenFilter>("all");
   const [bracketOpen, setBracketOpen] = useState(false);
   const [inspectPizza, setInspectPizza] = useState<Pizza | null>(null);
@@ -78,10 +87,7 @@ export function MatchesView({
     };
   }, [swipes, guest, unmatched, pizzas, pizzaById]);
 
-  const allShortlist = useMemo(
-    () => TIERS.flatMap((t) => visibleByTier[t]),
-    [visibleByTier],
-  );
+  const allShortlist = useMemo(() => TIERS.flatMap((t) => visibleByTier[t]), [visibleByTier]);
   const total = allShortlist.length;
   const eatenCount = allShortlist.filter((row) => eaten[row.pizza.id]?.eaten).length;
   const todoCount = total - eatenCount;
@@ -103,6 +109,7 @@ export function MatchesView({
 
   const filteredTotal = TIERS.reduce((n, t) => n + filteredByTier[t].length, 0);
   const bracketCandidates = useMemo(() => allShortlist.map((r) => r.pizza), [allShortlist]);
+  const crawlZones = useMemo(() => buildCrawlZones(allShortlist), [allShortlist]);
 
   return (
     <section className="page" aria-label="Matches">
@@ -120,137 +127,222 @@ export function MatchesView({
         )}
       </div>
 
-      {total > 0 && (
-        <div className="matches-bar" role="group" aria-label="Filter shortlist by trip status">
-          {(
-            [
-              ["all", "All (" + total + ")"],
-              ["todo", "To eat (" + todoCount + ")"],
-              ["eaten", "Eaten (" + eatenCount + ")"],
-            ] as [EatenFilter, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={"filter-pill" + (filter === id ? " on" : "")}
-              onClick={() => setFilter(id)}
-              aria-pressed={filter === id}
-            >
-              {label}
-            </button>
-          ))}
+      <div className="matches-mode-tabs" role="tablist" aria-label="Shortlist view mode">
+        {(
+          [
+            ["list", "List"],
+            ["map", "Napoli Map"],
+            ["crawls", "Pizza Crawls"],
+          ] as [MatchesMode, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={mode === id}
+            className={"mode-tab" + (mode === id ? " on" : "")}
+            onClick={() => setMode(id)}
+          >
+            {id === "map" && <MapPinIcon />}
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === "map" && (
+        <Suspense fallback={<div className="page-loading">Loading Napoli map...</div>}>
+          <NapoliMapView
+            pizzas={pizzas}
+            shortlist={allShortlist}
+            eaten={eaten}
+            dark={dark}
+            onInspect={setInspectPizza}
+          />
+        </Suspense>
+      )}
+
+      {mode === "crawls" && (
+        <div className="crawl-list">
+          {crawlZones.length === 0 ? (
+            <p className="empty">Swipe yes on a few Margheritas to generate walkable Naples pizza crawls.</p>
+          ) : (
+            crawlZones.map((zone) => (
+              <article key={zone.id} className="crawl-card">
+                <div className="crawl-head">
+                  <div>
+                    <h3 className="crawl-title">{zone.name}</h3>
+                    <p className="crawl-sub">{zone.subtitle}</p>
+                  </div>
+                  <div className="crawl-stats">
+                    <span className="crawl-count">
+                      {zone.rows.length} {zone.rows.length === 1 ? "stop" : "stops"}
+                    </span>
+                    {zone.avgGoogle !== null && <span className="crawl-avg">★ {zone.avgGoogle.toFixed(1)} avg</span>}
+                  </div>
+                </div>
+                <div className="crawl-stops">
+                  {zone.rows.map((row, idx) => {
+                    const gRating = intelFor(row.pizza.id)?.google?.rating;
+                    return (
+                      <button
+                        key={row.pizza.id}
+                        type="button"
+                        className="crawl-stop-pill"
+                        onClick={() => setInspectPizza(row.pizza)}
+                      >
+                        <span className="crawl-num">{idx + 1}</span>
+                        <span className="crawl-stop-name">{row.pizza.pizzeria}</span>
+                        {gRating && <span className="crawl-stop-score">★ {gRating.toFixed(1)}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <a className="btn primary crawl-route-btn" href={zone.routeUrl} target="_blank" rel="noreferrer">
+                  {zone.rows.length > 1 ? "Open walking route in Google Maps ↗" : "Open stop in Google Maps ↗"}
+                </a>
+              </article>
+            ))
+          )}
         </div>
       )}
 
-      {total === 0 && <p className="empty">No yeses yet. Go swipe some Margheritas.</p>}
-      {total > 0 && filteredTotal === 0 && (
-        <p className="empty">
-          {filter === "eaten" ? "None ticked off in Napoli yet. Mark a match eaten once you visit." : "You ate every pizza on your shortlist. Respect."}
-        </p>
-      )}
-
-      {TIERS.map((t) =>
-        filteredByTier[t].length ? (
-          <div key={t} className="tier">
-            <div className="tier-head">
-              <h3>{TIER_LABEL[t]}</h3>
-              <span>{TIER_NOTE[t]}</span>
+      {mode === "list" && (
+        <>
+          {total > 0 && (
+            <div className="matches-bar" role="group" aria-label="Filter shortlist by trip status">
+              {(
+                [
+                  ["all", "All (" + total + ")"],
+                  ["todo", "To eat (" + todoCount + ")"],
+                  ["eaten", "Eaten (" + eatenCount + ")"],
+                ] as [EatenFilter, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={"filter-pill" + (filter === id ? " on" : "")}
+                  onClick={() => setFilter(id)}
+                  aria-pressed={filter === id}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <ul className="rows">
-              {filteredByTier[t].map((row) => {
-                const trip = eaten[row.pizza.id];
-                const isEaten = !!trip?.eaten;
-                return (
-                  <li key={row.pizza.id} className={"row" + (isEaten ? " row-eaten" : "")}>
-                    <button
-                      type="button"
-                      className="thumb-btn"
-                      onClick={() => setInspectPizza(row.pizza)}
-                      aria-label={"Inspect " + row.pizza.pizzeria + " scores and reviews"}
-                    >
-                      <img className="thumb" src={row.pizza.photo} alt="" loading="lazy" />
-                    </button>
-                    <div className="row-body">
-                      <div className="row-top">
-                        <div className="row-title-block">
-                          <button type="button" className="row-name-btn" onClick={() => setInspectPizza(row.pizza)}>
-                            {row.pizza.pizzeria}
-                          </button>
-                          <div className="row-meta">
-                            {row.pizza.neighbourhood} · {STYLE_LABEL[row.pizza.style]}
-                          </div>
-                        </div>
-                        <div className="row-links">
-                          <a className="maps" href={mapsUrl(row.pizza)} target="_blank" rel="noreferrer">
-                            Maps
-                          </a>
-                          <a className="maps maps-napoli" href={napoliMapUrl(row.pizza)} target="_blank" rel="noreferrer">
-                            Napoli Map
-                          </a>
-                        </div>
-                      </div>
-                      <div className="badges">
-                        {guest ? (
-                          <span className="badge badge-yes">Your pick</span>
-                        ) : (
-                          <>
-                            <Badge user="david" s={row.david} />
-                            <Badge user="ale" s={row.ale} />
-                          </>
-                        )}
-                      </div>
-                      <p className="chat-preview">{chatForWith(row.pizza.id, chatPreviews)}</p>
+          )}
 
-                      {isEaten && (
-                        <div className="eaten-panel">
-                          <div className="eaten-rate-row">
-                            <span className="eaten-rate-label">Reality score</span>
-                            <div className="eaten-scores" role="group" aria-label={"Reality score for " + row.pizza.pizzeria}>
-                              {[6, 7, 8, 9, 10].map((score) => (
-                                <button
-                                  key={score}
-                                  type="button"
-                                  className={"score-dot" + (trip.rating === score ? " on" : "")}
-                                  onClick={() => onUpdateEaten(row.pizza.id, { rating: score })}
-                                  aria-pressed={trip.rating === score}
-                                >
-                                  {score}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                          <input
-                            type="text"
-                            className="eaten-note-input"
-                            maxLength={140}
-                            value={trip.note ?? ""}
-                            placeholder="Trip note (queue, char, vibe)..."
-                            aria-label={"Trip note for " + row.pizza.pizzeria}
-                            onChange={(e) => onUpdateEaten(row.pizza.id, { note: e.target.value })}
-                          />
-                        </div>
-                      )}
+          {total === 0 && <p className="empty">No yeses yet. Go swipe some Margheritas.</p>}
+          {total > 0 && filteredTotal === 0 && (
+            <p className="empty">
+              {filter === "eaten" ? "None ticked off in Napoli yet. Mark a match eaten once you visit." : "You ate every pizza on your shortlist. Respect."}
+            </p>
+          )}
 
-                      <div className="row-foot">
+          {TIERS.map((t) =>
+            filteredByTier[t].length ? (
+              <div key={t} className="tier">
+                <div className="tier-head">
+                  <h3>{TIER_LABEL[t]}</h3>
+                  <span>{TIER_NOTE[t]}</span>
+                </div>
+                <ul className="rows">
+                  {filteredByTier[t].map((row) => {
+                    const trip = eaten[row.pizza.id];
+                    const isEaten = !!trip?.eaten;
+                    const gRating = intelFor(row.pizza.id)?.google?.rating;
+                    return (
+                      <li key={row.pizza.id} className={"row" + (isEaten ? " row-eaten" : "")}>
                         <button
                           type="button"
-                          className={"eaten-toggle" + (isEaten ? " on" : "")}
-                          onClick={() => onToggleEaten(row.pizza.id)}
-                          aria-pressed={isEaten}
+                          className="thumb-btn"
+                          onClick={() => setInspectPizza(row.pizza)}
+                          aria-label={"Inspect " + row.pizza.pizzeria + " scores and reviews"}
                         >
-                          {isEaten ? "✓ Eaten in Napoli" : "Mark eaten"}
+                          <img className="thumb" src={row.pizza.photo} alt="" loading="lazy" />
                         </button>
-                        <button className="unmatch-btn" type="button" onClick={() => onUnmatch(row.pizza.id)}>
-                          Unmatch
-                        </button>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null,
+                        <div className="row-body">
+                          <div className="row-top">
+                            <div className="row-title-block">
+                              <button type="button" className="row-name-btn" onClick={() => setInspectPizza(row.pizza)}>
+                                {row.pizza.pizzeria}
+                              </button>
+                              <div className="row-meta">
+                                {row.pizza.neighbourhood} · {STYLE_LABEL[row.pizza.style]}
+                                {gRating ? " · ★ " + gRating.toFixed(1) : ""}
+                              </div>
+                            </div>
+                            <div className="row-links">
+                              <a className="maps" href={mapsUrl(row.pizza)} target="_blank" rel="noreferrer">
+                                Maps
+                              </a>
+                              <a className="maps maps-napoli" href={napoliMapUrl(row.pizza)} target="_blank" rel="noreferrer">
+                                Napoli Map
+                              </a>
+                            </div>
+                          </div>
+                          <div className="badges">
+                            {guest ? (
+                              <span className="badge badge-yes">Your pick</span>
+                            ) : (
+                              <>
+                                <Badge user="david" s={row.david} />
+                                <Badge user="ale" s={row.ale} />
+                              </>
+                            )}
+                          </div>
+                          <p className="chat-preview">{chatForWith(row.pizza.id, chatPreviews)}</p>
+
+                          {isEaten && (
+                            <div className="eaten-panel">
+                              <div className="eaten-rate-row">
+                                <span className="eaten-rate-label">Reality score</span>
+                                <div className="eaten-scores" role="group" aria-label={"Reality score for " + row.pizza.pizzeria}>
+                                  {[6, 7, 8, 9, 10].map((score) => (
+                                    <button
+                                      key={score}
+                                      type="button"
+                                      className={"score-dot" + (trip.rating === score ? " on" : "")}
+                                      onClick={() => onUpdateEaten(row.pizza.id, { rating: score })}
+                                      aria-pressed={trip.rating === score}
+                                    >
+                                      {score}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              <input
+                                type="text"
+                                className="eaten-note-input"
+                                maxLength={140}
+                                value={trip.note ?? ""}
+                                placeholder="Trip note (queue, char, vibe)..."
+                                aria-label={"Trip note for " + row.pizza.pizzeria}
+                                onChange={(e) => onUpdateEaten(row.pizza.id, { note: e.target.value })}
+                              />
+                            </div>
+                          )}
+
+                          <div className="row-foot">
+                            <button
+                              type="button"
+                              className={"eaten-toggle" + (isEaten ? " on" : "")}
+                              onClick={() => onToggleEaten(row.pizza.id)}
+                              aria-pressed={isEaten}
+                            >
+                              {isEaten ? "✓ Eaten in Napoli" : "Mark eaten"}
+                            </button>
+                            <button className="unmatch-btn" type="button" onClick={() => onUnmatch(row.pizza.id)}>
+                              Unmatch
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null,
+          )}
+        </>
       )}
 
       {bracketOpen && (
@@ -263,9 +355,16 @@ export function MatchesView({
         </Suspense>
       )}
 
-      {inspectPizza && (
-        <PizzaInspectSheet pizza={inspectPizza} blind={false} onClose={() => setInspectPizza(null)} />
-      )}
+      <AnimatePresence>
+        {inspectPizza && (
+          <PizzaInspectSheet
+            key={"match-inspect-" + inspectPizza.id}
+            pizza={inspectPizza}
+            blind={false}
+            onClose={() => setInspectPizza(null)}
+          />
+        )}
+      </AnimatePresence>
     </section>
   );
 }

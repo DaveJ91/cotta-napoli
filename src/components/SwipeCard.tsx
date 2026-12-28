@@ -95,10 +95,13 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   ref,
 ) {
   const isPresent = useIsPresent();
+  const [imgLoaded, setImgLoaded] = useState(false);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   // Wide rotation curve so exiting throws tilt gracefully without snapping.
   const rotate = useTransform(x, [-420, 0, 420], [-22, 0, 22]);
+  const sheenOpacity = useTransform(x, [-160, 0, 160], [0.22, 0, 0.22]);
+  const sheenX = useTransform(x, [-160, 160], ["-18%", "18%"]);
   const rightOpacity = useTransform(x, [18, 105], [0, 1]);
   const leftOpacity = useTransform(x, [-105, -18], [1, 0]);
   const rightScale = useTransform(x, [18, 105], [0.76, 1.06]);
@@ -264,13 +267,25 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
         }}
       >
         <img
-          className="card-photo"
+          ref={(el) => {
+            if (el?.complete && !imgLoaded) setImgLoaded(true);
+          }}
+          className={"card-photo" + (imgLoaded ? " is-loaded" : "")}
           src={pizza.photo}
           alt={blind ? "A mystery Margherita" : "Margherita at " + pizza.pizzeria}
           draggable={false}
           loading="eager"
           decoding="async"
+          onLoad={() => setImgLoaded(true)}
+          onError={() => setImgLoaded(true)}
         />
+        {active && isPresent && (
+          <motion.div
+            className="card-sheen"
+            aria-hidden="true"
+            style={{ opacity: sheenOpacity, x: sheenX }}
+          />
+        )}
         {active && isPresent && onInspect && (
           <button
             type="button"

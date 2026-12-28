@@ -1,4 +1,5 @@
-import { compareUsers, profileRoasts, rankMatches, soloAnalytics, userSwipes } from "./analysis";
+import { intelFor } from "../data/reviews";
+import { compareUsers, profileRoasts, rankMatches, soloAnalytics, userSwipes, type RateRow } from "./analysis";
 import type { SwipeMap, UserId } from "./store";
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -46,24 +47,71 @@ function drawWrappedText(
   return cy;
 }
 
-function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, scale = 1.15) {
+interface CardPalette {
+  bg: string;
+  surface: string;
+  well: string;
+  ink: string;
+  ink2: string;
+  tomato: string;
+  tomatoDeep: string;
+  basil: string;
+  gold: string;
+  goldFill: string;
+  border: string;
+  shadow: string;
+}
+
+function paletteFor(dark: boolean): CardPalette {
+  if (dark) {
+    return {
+      bg: "#1B1715",
+      surface: "#25201D",
+      well: "#171412",
+      ink: "#F4EDE4",
+      ink2: "#B3A69A",
+      tomato: "#E0634D",
+      tomatoDeep: "#EE7D68",
+      basil: "#4E9F67",
+      gold: "#E0AF5B",
+      goldFill: "#D19B43",
+      border: "rgba(255, 240, 224, 0.08)",
+      shadow: "rgba(0, 0, 0, 0.45)",
+    };
+  }
+  return {
+    bg: "#EFEAE1",
+    surface: "#F6F2EB",
+    well: "#E5DED2",
+    ink: "#2B211C",
+    ink2: "#6A5E56",
+    tomato: "#A93A28",
+    tomatoDeep: "#8A2D1E",
+    basil: "#2F6840",
+    gold: "#876018",
+    goldFill: "#C4923B",
+    border: "rgba(138, 124, 106, 0.14)",
+    shadow: "rgba(138, 124, 106, 0.20)",
+  };
+}
+
+function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, pal: CardPalette, scale = 1.25) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Pillowy Farina Tipo 00 ivory porcelain tile
   ctx.save();
-  ctx.shadowColor = "rgba(138, 124, 106, 0.24)";
+  ctx.shadowColor = pal.shadow;
   ctx.shadowBlur = 16;
   ctx.shadowOffsetX = 4;
   ctx.shadowOffsetY = 5;
-  ctx.fillStyle = "#F6F2EB";
+  ctx.fillStyle = pal.surface;
   roundRect(ctx, 0, 0, 64, 64, 18);
   ctx.fill();
   ctx.restore();
 
   const grad = ctx.createLinearGradient(16, 8, 48, 56);
-  grad.addColorStop(0, "#D65D3B");
+  grad.addColorStop(0, "#E06544");
   grad.addColorStop(1, "#B54125");
   ctx.strokeStyle = grad;
   ctx.lineWidth = 4.2;
@@ -80,34 +128,55 @@ function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, scale = 
   ctx.restore();
 }
 
-function drawCardPanel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius = 32) {
+function drawCardPanel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  pal: CardPalette,
+  radius = 34,
+) {
   ctx.save();
-  ctx.shadowColor = "rgba(138, 124, 106, 0.20)";
+  ctx.shadowColor = pal.shadow;
   ctx.shadowBlur = 24;
   ctx.shadowOffsetX = 8;
   ctx.shadowOffsetY = 10;
-  ctx.fillStyle = "#F6F2EB";
+  ctx.fillStyle = pal.surface;
   roundRect(ctx, x, y, w, h, radius);
   ctx.fill();
   ctx.restore();
 
   ctx.save();
-  ctx.strokeStyle = "rgba(138, 124, 106, 0.12)";
+  ctx.strokeStyle = pal.border;
   ctx.lineWidth = 2;
   roundRect(ctx, x, y, w, h, radius);
   ctx.stroke();
   ctx.restore();
 }
 
-export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: UserId): Promise<"shared" | "downloaded"> {
+function topPreference(rows: readonly RateRow[]): { label: string; rate: number } | null {
+  const seen = rows.filter((r) => r.seen > 0 && r.rate !== null);
+  if (seen.length === 0) return null;
+  seen.sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0) || b.seen - a.seen);
+  return { label: seen[0].label, rate: seen[0].rate ?? 0 };
+}
+
+export async function shareMatchCard(
+  swipes: SwipeMap,
+  guest: boolean,
+  viewer: UserId,
+  dark = false,
+): Promise<"shared" | "downloaded"> {
   try {
     await document.fonts?.ready;
   } catch {
     /* ignore font readiness failure */
   }
 
+  const pal = paletteFor(dark);
   const W = 1080;
-  const H = 1350;
+  const H = 1920;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -117,25 +186,24 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
   const serif = '"Newsreader", "Big Caslon", Baskerville, Georgia, serif';
   const sans = '"Outfit", "Avenir Next", "Helvetica Neue", Arial, sans-serif';
 
-  // Background Farina Tipo 00 flour-ivory ceramic fill
-  ctx.fillStyle = "#EFEAE1";
+  // Story canvas background
+  ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle decorative border
-  ctx.strokeStyle = "rgba(138, 124, 106, 0.14)";
+  ctx.strokeStyle = pal.border;
   ctx.lineWidth = 2;
-  roundRect(ctx, 36, 36, W - 72, H - 72, 44);
+  roundRect(ctx, 34, 34, W - 68, H - 68, 44);
   ctx.stroke();
 
-  // Header
-  drawFlame(ctx, 78, 80, 1.35);
-  ctx.fillStyle = "#2B211C";
-  ctx.font = "italic 600 72px " + serif;
-  ctx.fillText("cotta.", 180, 134);
+  // Brand header
+  drawFlame(ctx, 74, 78, pal, 1.35);
+  ctx.fillStyle = pal.ink;
+  ctx.font = "italic 600 76px " + serif;
+  ctx.fillText("cotta.", 178, 136);
 
-  ctx.fillStyle = "#8A2D1E";
+  ctx.fillStyle = pal.tomatoDeep;
   ctx.font = "700 21px " + sans;
-  ctx.fillText(guest ? "NAPOLI 2027 · GUEST TASTE CARD" : "NAPOLI 2027 · COUPLE MATCH CARD", 182, 166);
+  ctx.fillText(guest ? "NAPOLI 2027 · GUEST TASTE DNA" : "NAPOLI 2027 · COUPLE TASTE DNA", 180, 168);
 
   const cmp = compareUsers(swipes);
   const solo = soloAnalytics(guest ? Object.values(swipes) : userSwipes(swipes, viewer));
@@ -145,16 +213,13 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
     ? Object.values(swipes)
         .filter((s) => s.decision === "right" || s.decision === "up")
         .sort((a, b) => (b.decision === "up" ? 1 : 0) - (a.decision === "up" ? 1 : 0))
-        .slice(0, 3)
-        .map((s) => {
-          const row = ranked.double.concat(ranked.super, ranked.both, ranked.onesided).find((r) => r.pizza.id === s.pizzaId);
-          return row;
-        })
+        .slice(0, 5)
+        .map((s) => ranked.double.concat(ranked.super, ranked.both, ranked.onesided).find((r) => r.pizza.id === s.pizzaId))
         .filter((r): r is NonNullable<typeof r> => !!r)
-    : mutual.slice(0, 3);
+    : mutual.slice(0, 5);
 
-  // Hero stat panel
-  drawCardPanel(ctx, 76, 204, W - 152, 290, 36);
+  // 1. Hero Compatibility / Yes Rate panel
+  drawCardPanel(ctx, 72, 208, W - 144, 286, pal, 36);
 
   const heroNum = guest
     ? solo.yesRate === null
@@ -164,24 +229,23 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
       ? "-"
       : cmp.pct + "%";
 
-  ctx.fillStyle = "#A93A28";
+  ctx.fillStyle = pal.tomato;
   ctx.font = "600 132px " + serif;
-  ctx.fillText(heroNum, 120, 356);
+  ctx.fillText(heroNum, 114, 358);
 
-  ctx.fillStyle = "#2B211C";
+  ctx.fillStyle = pal.ink;
   ctx.font = "600 34px " + serif;
-  ctx.fillText(guest ? "Margherita yes rate" : "Crust agreement", 448, 286);
+  ctx.fillText(guest ? "Margherita yes rate" : "Crust agreement", 442, 288);
 
-  ctx.fillStyle = "#6A5E56";
+  ctx.fillStyle = pal.ink2;
   ctx.font = "500 24px " + sans;
   const heroSub = guest
     ? solo.count + " Margheritas swiped · avg look " + (solo.avgDwell ? (solo.avgDwell / 1000).toFixed(1) + "s" : "-")
     : cmp.bothSeen
-      ? "Agreed on " + cmp.agree + " of " + cmp.bothSeen + " shared swipes"
+      ? "Agreed on " + cmp.agree + " of " + cmp.bothSeen + " shared blind swipes"
       : "Swipe the same Margheritas to unlock agreement";
-  drawWrappedText(ctx, heroSub, 448, 330, 500, 34, 2);
+  drawWrappedText(ctx, heroSub, 442, 330, 510, 34, 2);
 
-  // Compact sub-pills inside hero
   const pills = guest
     ? [
         "Swiped: " + solo.count,
@@ -194,111 +258,166 @@ export async function shareMatchCard(swipes: SwipeMap, guest: boolean, viewer: U
         "Pickier: " + cmp.pickier,
       ];
 
-  let px = 120;
+  let px = 114;
   for (const label of pills) {
     ctx.font = "600 21px " + sans;
-    const tw = ctx.measureText(label).width + 40;
-    ctx.fillStyle = "#E5DED2";
+    const tw = ctx.measureText(label).width + 38;
+    ctx.fillStyle = pal.well;
     roundRect(ctx, px, 412, tw, 48, 24);
     ctx.fill();
-    ctx.fillStyle = "#2B211C";
-    ctx.fillText(label, px + 20, 444);
-    px += tw + 16;
+    ctx.fillStyle = pal.ink;
+    ctx.fillText(label, px + 19, 444);
+    px += tw + 14;
   }
 
-  // Top 3 Shortlist panel
-  drawCardPanel(ctx, 76, 526, W - 152, 430, 36);
-  ctx.fillStyle = "#8A5D16";
+  // 2. Top 5 Shortlist panel
+  drawCardPanel(ctx, 72, 524, W - 144, 600, pal, 36);
+  ctx.fillStyle = pal.gold;
   ctx.font = "700 21px " + sans;
-  ctx.fillText(guest ? "TOP PICKS" : "TOP MUTUAL MATCHES", 120, 582);
+  ctx.fillText(guest ? "TOP 5 PICKS" : "TOP 5 MUTUAL MATCHES", 114, 578);
 
-  ctx.fillStyle = "#2E1F1A";
-  ctx.font = "700 42px " + serif;
-  ctx.fillText(guest ? "Your Napoli shortlist" : "Where you are eating first", 120, 628);
+  ctx.fillStyle = pal.ink;
+  ctx.font = "600 42px " + serif;
+  ctx.fillText(guest ? "Your Napoli shortlist" : "Where you are eating first", 114, 626);
 
   if (topList.length === 0) {
-    ctx.fillStyle = "#6F554A";
+    ctx.fillStyle = pal.ink2;
     ctx.font = "italic 30px " + serif;
-    ctx.fillText("No matches yet. Get back in the oven.", 120, 740);
+    ctx.fillText("No matches yet. Get back in the oven.", 114, 780);
   } else {
     topList.forEach((row, idx) => {
-      const ry = 674 + idx * 88;
-      ctx.fillStyle = "#E5DED2";
-      roundRect(ctx, 116, ry, W - 232, 72, 22);
+      const ry = 664 + idx * 86;
+      ctx.fillStyle = pal.well;
+      roundRect(ctx, 112, ry, W - 224, 72, 22);
       ctx.fill();
 
-      ctx.fillStyle = "#A93A28";
-      ctx.font = "600 30px " + serif;
-      ctx.fillText("#" + (idx + 1), 140, ry + 47);
-
-      ctx.fillStyle = "#2B211C";
+      ctx.fillStyle = pal.tomato;
       ctx.font = "600 28px " + serif;
-      ctx.fillText(row.pizza.pizzeria, 200, ry + 36);
+      ctx.fillText("#" + (idx + 1), 136, ry + 46);
 
-      ctx.fillStyle = "#6A5E56";
-      ctx.font = "500 20px " + sans;
-      ctx.fillText(row.pizza.neighbourhood + " · " + row.pizza.style, 200, ry + 61);
+      ctx.fillStyle = pal.ink;
+      ctx.font = "600 26px " + serif;
+      ctx.fillText(row.pizza.pizzeria.slice(0, 26), 192, ry + 35);
+
+      const gRating = intelFor(row.pizza.id)?.google?.rating;
+      ctx.fillStyle = pal.ink2;
+      ctx.font = "500 19px " + sans;
+      ctx.fillText(
+        row.pizza.neighbourhood + " · " + row.pizza.style + (gRating ? " · ★ " + gRating.toFixed(1) : ""),
+        192,
+        ry + 60,
+      );
 
       const badge =
         row.tier === "double" ? "485°C Double" : row.tier === "super" ? "Super Match" : guest ? "Your Pick" : "Both Yes";
-      ctx.font = "700 18px " + sans;
-      const bw = ctx.measureText(badge).width + 28;
-      ctx.fillStyle = row.tier === "double" || row.tier === "super" ? "#C4923B" : "#2F6840";
-      roundRect(ctx, W - 134 - bw, ry + 18, bw, 36, 18);
+      ctx.font = "700 17px " + sans;
+      const bw = ctx.measureText(badge).width + 26;
+      ctx.fillStyle = row.tier === "double" || row.tier === "super" ? pal.goldFill : pal.basil;
+      roundRect(ctx, W - 130 - bw, ry + 18, bw, 36, 18);
       ctx.fill();
-      ctx.fillStyle = "#FFF9F4";
-      ctx.fillText(badge, W - 134 - bw + 14, ry + 42);
+      ctx.fillStyle = "#FCF9F4";
+      ctx.fillText(badge, W - 130 - bw + 13, ry + 42);
     });
   }
 
-  // Roast / verdict panel
-  drawCardPanel(ctx, 76, 988, W - 152, 232, 36);
-  const roasts = profileRoasts(swipes);
-  ctx.fillStyle = "#96341C";
+  // 3. Visual Taste DNA panel (real observed traits)
+  drawCardPanel(ctx, 72, 1154, W - 144, 364, pal, 36);
+  ctx.fillStyle = pal.basil;
   ctx.font = "700 21px " + sans;
-  ctx.fillText("HONEST ASSESSMENT", 120, 1042);
+  ctx.fillText("TASTE DNA · OBSERVED PHOTO TRAITS", 114, 1208);
+
+  ctx.fillStyle = pal.ink;
+  ctx.font = "600 38px " + serif;
+  ctx.fillText("Your ideal Margherita build", 114, 1254);
+
+  const dnaRows = [
+    { cat: "Crust style", top: topPreference(solo.styles), color: pal.basil },
+    { cat: "Cornicione", top: topPreference(solo.crustHeights), color: pal.goldFill },
+    { cat: "Char level", top: topPreference(solo.charLevels), color: pal.tomato },
+    { cat: "Centre", top: topPreference(solo.balances), color: pal.basil },
+  ];
+
+  dnaRows.forEach((item, idx) => {
+    const dy = 1296 + idx * 52;
+    ctx.fillStyle = pal.ink2;
+    ctx.font = "600 20px " + sans;
+    ctx.fillText(item.cat, 114, dy + 24);
+
+    ctx.fillStyle = pal.ink;
+    ctx.font = "600 22px " + sans;
+    ctx.fillText(item.top ? item.top.label : "Not enough swipes", 276, dy + 24);
+
+    // Progress bar well
+    const barX = 560;
+    const barW = 290;
+    ctx.fillStyle = pal.well;
+    roundRect(ctx, barX, dy + 10, barW, 18, 9);
+    ctx.fill();
+
+    const pct = item.top ? item.top.rate : 0;
+    if (pct > 0) {
+      ctx.fillStyle = item.color;
+      roundRect(ctx, barX, dy + 10, Math.max(18, (barW * pct) / 100), 18, 9);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = pal.ink;
+    ctx.font = "700 21px " + sans;
+    ctx.fillText(item.top ? pct + "%" : "-", barX + barW + 20, dy + 25);
+  });
+
+  // 4. Honest Assessment panel
+  drawCardPanel(ctx, 72, 1548, W - 144, 240, pal, 36);
+  const roasts = profileRoasts(swipes);
+  ctx.fillStyle = pal.tomatoDeep;
+  ctx.font = "700 21px " + sans;
+  ctx.fillText("HONEST ASSESSMENT", 114, 1602);
 
   if (guest) {
-    ctx.fillStyle = "#2E1F1A";
-    ctx.font = "700 36px " + serif;
-    ctx.fillText(solo.passRate !== null && solo.passRate >= 50 ? "High-standards crust critic" : "Certified carb optimist", 120, 1094);
-    ctx.fillStyle = "#6F554A";
+    ctx.fillStyle = pal.ink;
+    ctx.font = "600 36px " + serif;
+    ctx.fillText(
+      solo.passRate !== null && solo.passRate >= 50 ? "High-standards crust critic" : "Certified carb optimist",
+      114,
+      1654,
+    );
+    ctx.fillStyle = pal.ink2;
     ctx.font = "500 24px " + sans;
     drawWrappedText(
       ctx,
       "Swiped " + solo.count + " blind Margheritas with a " + (solo.yesRate ?? 0) + "% yes rate.",
-      120,
-      1138,
-      W - 240,
+      114,
+      1698,
+      W - 228,
       34,
       2,
     );
   } else {
-    ctx.fillStyle = "#2E1F1A";
-    ctx.font = "700 36px " + serif;
-    ctx.fillText(roasts[0].title + ": " + roasts[0].headline, 120, 1092);
-    ctx.fillStyle = "#6F554A";
+    ctx.fillStyle = pal.ink;
+    ctx.font = "600 36px " + serif;
+    ctx.fillText(roasts[0].title + ": " + roasts[0].headline, 114, 1652);
+    ctx.fillStyle = pal.ink2;
     ctx.font = "500 23px " + sans;
-    drawWrappedText(ctx, roasts[0].detail + " " + roasts[1].headline + ".", 120, 1134, W - 240, 32, 2);
+    drawWrappedText(ctx, roasts[0].detail + " " + roasts[1].headline + ".", 114, 1696, W - 228, 32, 2);
   }
 
   // Footer
-  ctx.fillStyle = "#6F554A";
+  ctx.fillStyle = pal.ink2;
   ctx.font = "600 22px " + sans;
   ctx.textAlign = "center";
-  ctx.fillText("Certified Neapolitan Forno Porno · davej91.github.io/cotta-napoli", W / 2, 1280);
+  ctx.fillText("Certified Neapolitan Forno Porno · davej91.github.io/cotta-napoli", W / 2, 1852);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode PNG"))), "image/png");
   });
 
-  const filename = "cotta-match-card-" + new Date().toISOString().slice(0, 10) + ".png";
+  const filename = "cotta-taste-dna-" + new Date().toISOString().slice(0, 10) + ".png";
   const file = new File([blob], filename, { type: "image/png" });
 
   try {
     if (navigator.canShare?.({ files: [file] }) && navigator.share) {
       await navigator.share({
-        title: "Cotta · Napoli 2027 Match Card",
+        title: "Cotta · Napoli 2027 Taste DNA",
         files: [file],
       });
       return "shared";
