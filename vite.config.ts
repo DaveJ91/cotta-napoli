@@ -12,6 +12,7 @@ export default defineConfig({
           groups: [
             { name: "react-vendor", test: /node_modules\/(react|react-dom|scheduler)\// },
             { name: "firebase", test: /node_modules\/(@?firebase|idb)/ },
+            { name: "supabase", test: /node_modules\/@supabase\// },
             { name: "motion", test: /node_modules\/(framer-motion|motion-dom|motion-utils)/ },
             { name: "pizzas-data", test: /src\/data\/pizzas\.ts/ },
           ],

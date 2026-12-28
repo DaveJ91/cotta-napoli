@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { PIZZA_BY_ID, STYLE_LABEL } from "../data/pizzas";
-import { chatFor } from "../data/quips";
+import { STYLE_LABEL, type Pizza } from "../data/pizzas";
+import { chatForWith } from "../data/quips";
 import { TIER_LABEL, TIER_NOTE, USER_LABEL, isYes, rankMatches, type RankedRow, type Tier } from "../lib/analysis";
 import type { EatenMap } from "../lib/eaten";
 import { mapsUrl, napoliMapUrl } from "../lib/links";
@@ -11,7 +11,7 @@ const BracketSheet = lazy(() => import("./BracketSheet").then((m) => ({ default:
 const TIERS: Tier[] = ["double", "super", "both", "onesided"];
 type EatenFilter = "all" | "todo" | "eaten";
 
-function guestRank(swipes: SwipeMap): Record<Tier, RankedRow[]> {
+function guestRank(swipes: SwipeMap, pizzaById: Record<string, Pizza>): Record<Tier, RankedRow[]> {
   const out: Record<Tier, RankedRow[]> = {
     double: [],
     super: [],
@@ -20,7 +20,7 @@ function guestRank(swipes: SwipeMap): Record<Tier, RankedRow[]> {
   };
   for (const swipe of Object.values(swipes)) {
     if (!isYes(swipe)) continue;
-    const pizza = PIZZA_BY_ID[swipe.pizzaId];
+    const pizza = pizzaById[swipe.pizzaId];
     if (!pizza) continue;
     const tier: Tier = swipe.decision === "up" ? "super" : "onesided";
     out[tier].push({ pizza, tier, david: swipe, score: swipe.decision === "up" ? 3 : 2 });
@@ -38,6 +38,9 @@ function Badge({ user, s }: { user: UserId; s?: Swipe }) {
 }
 
 export function MatchesView({
+  pizzas,
+  pizzaById,
+  chatPreviews,
   swipes,
   guest,
   blind,
@@ -47,6 +50,9 @@ export function MatchesView({
   onToggleEaten,
   onUpdateEaten,
 }: {
+  pizzas: Pizza[];
+  pizzaById: Record<string, Pizza>;
+  chatPreviews?: string[];
   swipes: SwipeMap;
   guest: boolean;
   blind: boolean;
@@ -60,7 +66,7 @@ export function MatchesView({
   const [bracketOpen, setBracketOpen] = useState(false);
 
   const visibleByTier = useMemo(() => {
-    const ranked = guest ? guestRank(swipes) : rankMatches(swipes);
+    const ranked = guest ? guestRank(swipes, pizzaById) : rankMatches(swipes, pizzas);
     const hidden = new Set(unmatched);
     return {
       double: ranked.double.filter((row) => !hidden.has(row.pizza.id)),
@@ -68,7 +74,7 @@ export function MatchesView({
       both: ranked.both.filter((row) => !hidden.has(row.pizza.id)),
       onesided: ranked.onesided.filter((row) => !hidden.has(row.pizza.id)),
     };
-  }, [swipes, guest, unmatched]);
+  }, [swipes, guest, unmatched, pizzas, pizzaById]);
 
   const allShortlist = useMemo(
     () => TIERS.flatMap((t) => visibleByTier[t]),
@@ -182,7 +188,7 @@ export function MatchesView({
                           </>
                         )}
                       </div>
-                      <p className="chat-preview">{chatFor(row.pizza.id)}</p>
+                      <p className="chat-preview">{chatForWith(row.pizza.id, chatPreviews)}</p>
 
                       {isEaten && (
                         <div className="eaten-panel">

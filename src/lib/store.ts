@@ -3,13 +3,14 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
   getDoc,
+  getDocs,
   onSnapshot,
   setDoc,
   type Unsubscribe,
 } from "firebase/firestore";
 import { db, SWIPES_PATH } from "./firebase";
+import { SESSION_ID, isSupabaseConfigured, supabase } from "./supabase";
 
 export type UserId = "david" | "ale";
 export type Decision = "left" | "right" | "up";
@@ -26,6 +27,7 @@ export interface Swipe {
 
 export type SwipeMap = Record<string, Swipe>;
 export type SyncState = "connecting" | "live" | "offline" | "local";
+export const DATA_BACKEND: "supabase" | "firebase" = isSupabaseConfigured ? "supabase" : "firebase";
 
 const LS_SWIPES = "cotta.swipes.v1";
 const LS_PENDING = "cotta.pending.v1";
@@ -45,6 +47,15 @@ export function clearCottaStorage() {
 
 export const swipeKey = (user: UserId, pizzaId: string) => user + "_" + pizzaId;
 
+function parseSwipeKey(key: string): { user: UserId; pizzaId: string } | null {
+  const idx = key.indexOf("_");
+  if (idx <= 0) return null;
+  const user = key.slice(0, idx);
+  const pizzaId = key.slice(idx + 1);
+  if ((user !== "david" && user !== "ale") || !pizzaId) return null;
+  return { user, pizzaId };
+}
+
 function readJson<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -58,7 +69,7 @@ function writeJson(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    /* storage full or blocked: Firestore cache still holds the data */
+    /* storage full or blocked: remote cache still holds the data */
   }
 }
 
@@ -70,6 +81,42 @@ function isSwipe(x: unknown): x is Swipe {
     typeof s.pizzaId === "string" &&
     (s.decision === "left" || s.decision === "right" || s.decision === "up")
   );
+}
+
+interface SupabaseSwipeRow {
+  session_id: string;
+  user_id: UserId;
+  pizza_id: string;
+  decision: Decision;
+  dwell_ms: number;
+  blind_mode: boolean;
+  created_at: number;
+  updated_at: number;
+}
+
+function fromSupabaseRow(row: SupabaseSwipeRow): Swipe {
+  return {
+    user: row.user_id,
+    pizzaId: row.pizza_id,
+    decision: row.decision,
+    dwellMs: Number(row.dwell_ms) || 0,
+    blindMode: !!row.blind_mode,
+    createdAt: Number(row.created_at) || 0,
+    updatedAt: Number(row.updated_at) || 0,
+  };
+}
+
+function toSupabaseRow(s: Swipe): SupabaseSwipeRow {
+  return {
+    session_id: SESSION_ID,
+    user_id: s.user,
+    pizza_id: s.pizzaId,
+    decision: s.decision,
+    dwell_ms: s.dwellMs,
+    blind_mode: s.blindMode,
+    created_at: s.createdAt,
+    updated_at: s.updatedAt,
+  };
 }
 
 type Pending = Record<string, "set" | "delete">;
@@ -108,6 +155,37 @@ export function useSwipeStore(persistLocal = true) {
     [persistLocal],
   );
 
+  const writeRemoteSwipe = useCallback(
+    async (key: string, s: Swipe) => {
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.from("swipes").upsert(toSupabaseRow(s));
+        if (error) throw error;
+        return;
+      }
+      await setDoc(doc(col, key), s);
+    },
+    [col],
+  );
+
+  const deleteRemoteSwipe = useCallback(
+    async (key: string) => {
+      if (isSupabaseConfigured && supabase) {
+        const parsed = parseSwipeKey(key);
+        if (!parsed) return;
+        const { error } = await supabase
+          .from("swipes")
+          .delete()
+          .eq("session_id", SESSION_ID)
+          .eq("user_id", parsed.user)
+          .eq("pizza_id", parsed.pizzaId);
+        if (error) throw error;
+        return;
+      }
+      await deleteDoc(doc(col, key));
+    },
+    [col],
+  );
+
   const flush = useCallback(async () => {
     if (resettingRef.current) return;
     const epoch = epochRef.current;
@@ -116,10 +194,10 @@ export function useSwipeStore(persistLocal = true) {
       if (epoch !== epochRef.current) return;
       try {
         if (op === "delete") {
-          await deleteDoc(doc(col, key));
+          await deleteRemoteSwipe(key);
         } else {
           const s = localRef.current[key];
-          if (s) await setDoc(doc(col, key), s);
+          if (s) await writeRemoteSwipe(key, s);
         }
         const next = { ...pendingRef.current };
         if (next[key] === op) delete next[key];
@@ -128,10 +206,84 @@ export function useSwipeStore(persistLocal = true) {
         /* stays pending, retried later */
       }
     }
-  }, [col, savePending]);
+  }, [deleteRemoteSwipe, writeRemoteSwipe, savePending]);
 
   useEffect(() => {
     if (!persistLocal) return;
+
+    if (isSupabaseConfigured && supabase) {
+      let active = true;
+      const sb = supabase;
+
+      const load = async () => {
+        try {
+          const { data, error } = await sb.from("swipes").select("*").eq("session_id", SESSION_ID);
+          if (!active) return;
+          if (error) {
+            setSync(navigator.onLine ? "local" : "offline");
+            return;
+          }
+          const m: SwipeMap = {};
+          for (const row of (data ?? []) as SupabaseSwipeRow[]) {
+            const s = fromSupabaseRow(row);
+            if (isSwipe(s)) m[swipeKey(s.user, s.pizzaId)] = s;
+          }
+          if (resettingRef.current) return;
+          setRemote(m);
+          setFromCache(false);
+          setSync("live");
+          const merged: SwipeMap = { ...m };
+          for (const [k, op] of Object.entries(pendingRef.current)) {
+            if (op === "delete") delete merged[k];
+            else if (localRef.current[k]) merged[k] = localRef.current[k];
+          }
+          saveLocal(merged);
+          if (Object.keys(pendingRef.current).length) void flush();
+        } catch {
+          if (active) setSync(navigator.onLine ? "local" : "offline");
+        }
+      };
+
+      void load();
+
+      const channel = sb
+        .channel("cotta-swipes")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "swipes", filter: "session_id=eq." + SESSION_ID },
+          (payload) => {
+            if (!active || resettingRef.current) return;
+            setRemote((prev) => {
+              const next = { ...prev };
+              if (payload.eventType === "DELETE") {
+                const oldRow = payload.old as Partial<SupabaseSwipeRow>;
+                if (oldRow.user_id && oldRow.pizza_id) {
+                  delete next[swipeKey(oldRow.user_id, oldRow.pizza_id)];
+                }
+              } else {
+                const s = fromSupabaseRow(payload.new as SupabaseSwipeRow);
+                if (isSwipe(s)) next[swipeKey(s.user, s.pizzaId)] = s;
+              }
+              return next;
+            });
+            setFromCache(false);
+            setSync("live");
+          },
+        )
+        .subscribe();
+
+      const onOnline = () => {
+        void flush();
+        void load();
+      };
+      window.addEventListener("online", onOnline);
+      return () => {
+        active = false;
+        void sb.removeChannel(channel);
+        window.removeEventListener("online", onOnline);
+      };
+    }
+
     let unsub: Unsubscribe | undefined;
     try {
       unsub = onSnapshot(
@@ -165,7 +317,7 @@ export function useSwipeStore(persistLocal = true) {
         () => setSync("local"),
       );
     } catch {
-      /* offline or unavailable: effectiveSync falls back via catch below */
+      /* offline or unavailable */
     }
     const onOnline = () => void flush();
     window.addEventListener("online", onOnline);
@@ -193,11 +345,10 @@ export function useSwipeStore(persistLocal = true) {
       saveLocal({ ...localRef.current, [key]: full });
       savePending({ ...pendingRef.current, [key]: "set" });
       const epoch = epochRef.current;
-      const write = setDoc(doc(col, key), full)
+      const write = writeRemoteSwipe(key, full)
         .then(async () => {
           if (epoch !== epochRef.current) {
-            // This swipe was written after a reset started. Remove it again.
-            await deleteDoc(doc(col, key)).catch(() => undefined);
+            await deleteRemoteSwipe(key).catch(() => undefined);
             return;
           }
           const next = { ...pendingRef.current };
@@ -208,7 +359,7 @@ export function useSwipeStore(persistLocal = true) {
         .finally(() => inflightSets.current.delete(write));
       inflightSets.current.add(write);
     },
-    [col, remote, saveLocal, savePending],
+    [remote, saveLocal, savePending, writeRemoteSwipe, deleteRemoteSwipe],
   );
 
   const removeSwipe = useCallback(
@@ -218,7 +369,7 @@ export function useSwipeStore(persistLocal = true) {
       delete nextLocal[key];
       saveLocal(nextLocal);
       savePending({ ...pendingRef.current, [key]: "delete" });
-      deleteDoc(doc(col, key))
+      deleteRemoteSwipe(key)
         .then(() => {
           const next = { ...pendingRef.current };
           if (next[key] === "delete") delete next[key];
@@ -226,17 +377,34 @@ export function useSwipeStore(persistLocal = true) {
         })
         .catch(() => setSync("local"));
     },
-    [col, saveLocal, savePending],
+    [saveLocal, savePending, deleteRemoteSwipe],
   );
 
   const resetAll = useCallback(async () => {
     epochRef.current += 1;
     resettingRef.current = true;
-    // Let writes that were already on their way finish first, so they cannot land after the deletes.
     await Promise.race([
       Promise.allSettled([...inflightSets.current]),
       new Promise((res) => setTimeout(res, 4000)),
     ]);
+
+    if (isSupabaseConfigured && supabase) {
+      saveLocal({});
+      savePending({});
+      setRemote({});
+      try {
+        await supabase.from("swipes").delete().eq("session_id", SESSION_ID);
+        await supabase.from("trip_logs").delete().eq("session_id", SESSION_ID);
+      } catch {
+        /* offline */
+      }
+      clearCottaStorage();
+      window.setTimeout(() => {
+        resettingRef.current = false;
+      }, 1500);
+      return;
+    }
+
     const keys = new Set<string>([
       ...Object.keys(localRef.current),
       ...Object.keys(remote),
@@ -246,7 +414,7 @@ export function useSwipeStore(persistLocal = true) {
       const snap = await getDocs(col);
       snap.forEach((d) => keys.add(d.id));
     } catch {
-      /* offline: delete whatever this phone already knows about, and queue the rest */
+      /* offline */
     }
     saveLocal({});
     const pendingDeletes: Pending = {};
@@ -270,7 +438,6 @@ export function useSwipeStore(persistLocal = true) {
         /* stays pending, retried later */
       }
     }
-    // Sweep once more for anything that slipped in while the deletes were running.
     try {
       const again = await getDocs(col);
       for (const d of again.docs) await deleteDoc(doc(col, d.id)).catch(() => undefined);

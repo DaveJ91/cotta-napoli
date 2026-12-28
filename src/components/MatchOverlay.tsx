@@ -1,40 +1,37 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { type Pizza } from "../data/pizzas";
-import { compatFor } from "../data/quips";
+import type { Pizza } from "../data/pizzas";
+import { OPENING_LINES, compatForWith } from "../data/quips";
 import { mapsUrl, napoliMapUrl } from "../lib/links";
 import { FlameIcon } from "./FlameIcon";
 
-const OPENING_LINES = [
-  "Hey, are you cash only?",
-  "How do you feel about being folded in half in a crowded alley?",
-  "Do you come here often, or only for 90 seconds at 485°C?",
-  "I noticed you from across the queue. You were the one with basil.",
-  "Is that a cornicione in your pocket, or are you just happy to see me?",
-];
-
-function OpeningLine() {
+function OpeningLine({ lines }: { lines: string[] }) {
   const [i, setI] = useState(-1);
+  const pool = lines.length ? lines : OPENING_LINES;
   return (
     <div className="opening">
-      <button className="btn opening-btn" type="button" onClick={() => setI((n) => (n + 1) % OPENING_LINES.length)}>
+      <button className="btn opening-btn" type="button" onClick={() => setI((n) => (n + 1) % pool.length)}>
         Send Opening Line
       </button>
-      {i >= 0 && <p className="opening-line">"{OPENING_LINES[i]}"</p>}
+      {i >= 0 && <p className="opening-line">"{pool[i]}"</p>}
     </div>
   );
 }
 
 export function MatchOverlay({
   pizza,
+  openingLines = OPENING_LINES,
+  compatTails,
   onClose,
   onSee,
 }: {
   pizza: Pizza;
+  openingLines?: string[];
+  compatTails?: string[];
   onClose: () => void;
   onSee: () => void;
 }) {
-  const compat = useMemo(() => compatFor(pizza.id, pizza.pizzeria), [pizza.id, pizza.pizzeria]);
+  const compat = useMemo(() => compatForWith(pizza.id, pizza.pizzeria, compatTails), [pizza.id, pizza.pizzeria, compatTails]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -69,7 +66,7 @@ export function MatchOverlay({
         <p className="match-place">
           {pizza.pizzeria} <span>· {pizza.neighbourhood}</span>
         </p>
-        <OpeningLine />
+        <OpeningLine lines={openingLines} />
         <div className="match-links">
           <a className="btn primary" href={mapsUrl(pizza)} target="_blank" rel="noreferrer">
             Open in Google Maps

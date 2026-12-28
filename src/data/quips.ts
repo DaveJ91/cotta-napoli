@@ -127,3 +127,93 @@ export const OVEN_QUIPS = [
   "Well hydrated and not afraid to show it.",
   "Hot, fast, and gone before the bill arrives.",
 ];
+
+export const OPENING_LINES = [
+  "Hey, are you cash only?",
+  "How do you feel about being folded in half in a crowded alley?",
+  "Do you come here often, or only for 90 seconds at 485°C?",
+  "I noticed you from across the queue. You were the one with basil.",
+  "Is that a cornicione in your pocket, or are you just happy to see me?",
+];
+
+export const REVEAL_LEFT_LINES = [
+  "Cold slice. It will be fine. It has other plans.",
+  "Rejected in under a minute. Very efficient.",
+  "It worked a full 90 seconds for this?",
+];
+
+export const REVEAL_RIGHT_LINES = [
+  "Would fold. It would also fold for you.",
+  "A yes. Somewhere a cornicione feels seen.",
+  "Noted. It is already telling the marinara.",
+];
+
+export const REVEAL_UP_LINES = [
+  "485°C. That is not a crush, that is a commitment.",
+  "Must Eat. Clear your evening and your conscience.",
+  "Straight to the top of the list. No notes.",
+];
+
+export const OUT_OF_SUPERS = "Out of 485°C Super Likes. Settle down, you only have one stomach.";
+
+export interface QuipBank {
+  fastSwipe: string[];
+  leftStreak: string[];
+  rightStreak: string[];
+  superLike: string[];
+  blindOn: string[];
+  blindOff: string[];
+  loop: string[];
+  hesitation: string[];
+  oven: string[];
+  reportReasons: string[];
+  chatPreviews: string[];
+  unmatch: string[];
+  compatTails: string[];
+  openingLines: string[];
+  revealLeft: string[];
+  revealRight: string[];
+  revealUp: string[];
+  goldCopy: string;
+  reportDone: string;
+  outOfSupers: string;
+}
+
+export const DEFAULT_QUIPS: QuipBank = {
+  fastSwipe: FAST_SWIPE_QUIPS,
+  leftStreak: LEFT_STREAK_QUIPS,
+  rightStreak: RIGHT_STREAK_QUIPS,
+  superLike: SUPER_QUIPS,
+  blindOn: BLIND_ON_QUIPS,
+  blindOff: BLIND_OFF_QUIPS,
+  loop: LOOP_QUIPS,
+  hesitation: HESITATION_QUIPS,
+  oven: OVEN_QUIPS,
+  reportReasons: REPORT_REASONS,
+  chatPreviews: CHAT_PREVIEWS,
+  unmatch: UNMATCH_LINES,
+  compatTails: COMPAT_TAILS,
+  openingLines: OPENING_LINES,
+  revealLeft: REVEAL_LEFT_LINES,
+  revealRight: REVEAL_RIGHT_LINES,
+  revealUp: REVEAL_UP_LINES,
+  goldCopy: GOLD_COPY,
+  reportDone: REPORT_DONE,
+  outOfSupers: OUT_OF_SUPERS,
+};
+
+export function compatForWith(id: string, name = "this Margherita", tails: string[] = COMPAT_TAILS): { pct: number; line: string } {
+  const pool = tails.length ? tails : COMPAT_TAILS;
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  const pct = 71 + (h % 28);
+  const tail = pool[h % pool.length];
+  return { pct, line: tail + ", according to " + name + "." };
+}
+
+export function chatForWith(id: string, previews: string[] = CHAT_PREVIEWS): string {
+  const pool = previews.length ? previews : CHAT_PREVIEWS;
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 17 + id.charCodeAt(i)) >>> 0;
+  return pool[h % pool.length];
+}

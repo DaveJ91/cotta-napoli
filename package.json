@@ -8,9 +8,11 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "db:seed:generate": "node scripts/generate-supabase-seed.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "firebase": "^13.5.1",
     "framer-motion": "^15.0.3",
     "react": "^19.3.1",

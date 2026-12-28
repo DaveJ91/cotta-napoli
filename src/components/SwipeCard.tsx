@@ -19,7 +19,7 @@ function VerifiedBadge() {
         }}
       >
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="11" fill="#2F6840" />
+          <circle cx="12" cy="12" r="11" fill="#336747" />
           <path d="M7 12.4 10.2 15.6 17 8.6" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         AVPN Verified

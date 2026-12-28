@@ -1,30 +1,30 @@
-/* Cotta V3: warm travertine tactile neumorphism (Designer spec DES-2) */
+/* Cotta V4: Terracotta Forno (Board 1) sunlit clay-blush tactile neumorphism */
 :root {
-  --bg: #EAE1D3;
-  --surface: #EFE7DA;
-  --surface-elevated: #F3ECE1;
-  --well: #E3D8C7;
-  --text-primary: #2B231C;
-  --text-secondary: #655749;
-  --accent-tomato: #A93A28;
-  --accent-tomato-deep: #8C2F20;
-  --accent-basil: #2F6840;
-  --accent-basil-deep: #275A37;
-  --accent-gold: #7E5A12;
-  --accent-gold-fill: #C8973F;
-  --pass: #4F5B66;
-  --on-accent: #FFF9F0;
-  --hairline: rgba(255, 251, 244, 0.75);
-  --hairline-dark: rgba(120, 92, 62, 0.14);
+  --bg: #F0E6DE;
+  --surface: #F6EFE8;
+  --surface-elevated: #FBF6F1;
+  --well: #E7DBD1;
+  --text-primary: #2B1D17;
+  --text-secondary: #6E5A50;
+  --accent-tomato: #C24B2D;
+  --accent-tomato-deep: #9F391F;
+  --accent-basil: #2E6644;
+  --accent-basil-deep: #235235;
+  --accent-gold: #8A5F17;
+  --accent-gold-fill: #C9933B;
+  --pass: #5C524E;
+  --on-accent: #FFFBF7;
+  --hairline: rgba(255, 253, 250, 0.82);
+  --hairline-dark: rgba(140, 102, 78, 0.12);
 
-  --neu-raised:    -6px -6px 14px rgba(255, 252, 246, 0.92), 6px 6px 14px rgba(146, 116, 82, 0.30);
-  --neu-raised-sm: -3px -3px 7px rgba(255, 252, 246, 0.90), 3px 3px 7px rgba(146, 116, 82, 0.26);
-  --neu-pill:      -4px -4px 9px rgba(255, 252, 246, 0.92), 4px 4px 10px rgba(146, 116, 82, 0.28);
-  --neu-pressed:   inset 3px 3px 6px rgba(146, 116, 82, 0.30), inset -3px -3px 6px rgba(255, 252, 246, 0.85);
-  --neu-inset:     inset 4px 4px 8px rgba(146, 116, 82, 0.26), inset -4px -4px 8px rgba(255, 252, 246, 0.90);
-  --neu-inset-sm:  inset 2px 2px 4px rgba(146, 116, 82, 0.24), inset -2px -2px 4px rgba(255, 252, 246, 0.90);
+  --neu-raised:    -7px -7px 16px rgba(255, 253, 250, 0.94), 7px 7px 18px rgba(154, 120, 96, 0.24), inset 1px 1px 0 rgba(255, 255, 255, 0.80);
+  --neu-raised-sm: -3.5px -3.5px 8px rgba(255, 253, 250, 0.94), 3.5px 3.5px 9px rgba(154, 120, 96, 0.22), inset 1px 1px 0 rgba(255, 255, 255, 0.76);
+  --neu-pill:      -4px -4px 10px rgba(255, 253, 250, 0.94), 4px 4px 11px rgba(154, 120, 96, 0.23), inset 1px 1px 0 rgba(255, 255, 255, 0.78);
+  --neu-pressed:   inset 3px 3px 7px rgba(154, 120, 96, 0.26), inset -3px -3px 7px rgba(255, 253, 250, 0.90);
+  --neu-inset:     inset 4px 4px 9px rgba(154, 120, 96, 0.24), inset -4px -4px 9px rgba(255, 253, 250, 0.92);
+  --neu-inset-sm:  inset 2px 2px 5px rgba(154, 120, 96, 0.20), inset -2px -2px 5px rgba(255, 253, 250, 0.92);
   --ring: 0 0 0 1px var(--hairline-dark);
-  --focus: 0 0 0 3px rgba(169, 58, 40, 0.45);
+  --focus: 0 0 0 3px rgba(194, 75, 45, 0.42);
 
   --r-card: 28px; --r-tray: 22px; --r-row: 18px; --r-input: 14px; --r-pill: 999px;
 
@@ -35,8 +35,8 @@
   --basil: var(--accent-basil); --basil-deep: var(--accent-basil-deep);
   --gold: var(--accent-gold-fill); --gold-deep: var(--accent-gold);
 
-  --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
-  --sans: "DM Sans", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Playfair Display", "Iowan Old Style", Georgia, serif;
+  --sans: "Plus Jakarta Sans", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
 
@@ -78,9 +78,20 @@ button:active { box-shadow: var(--neu-pressed); }
   gap: 10px;
   flex: none;
 }
-.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: var(--neu-raised-sm), var(--ring);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
 .brand svg { flex: 0 0 auto; }
-.brand h1 { font-size: 26px; line-height: 28px; letter-spacing: -0.01em; }
+.brand h1 { font-size: 27px; line-height: 28px; letter-spacing: -0.015em; font-weight: 700; }
 .tagline { display: none; }
 .top-controls { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .who {
@@ -269,7 +280,7 @@ button:active { box-shadow: var(--neu-pressed); }
 .card-title {
   font-family: var(--serif);
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 30px;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -427,15 +438,15 @@ button:active { box-shadow: var(--neu-pressed); }
 .act:active { box-shadow: var(--neu-pressed); transform: scale(0.94); }
 .act:disabled { opacity: 0.38; }
 .act-undo, .act-report { width: 44px; height: 44px; color: var(--text-secondary); margin-bottom: 4px; }
-.act-pass { width: 58px; height: 58px; color: var(--accent-tomato); }
+.act-pass { width: 58px; height: 58px; color: var(--text-primary); }
 .act-must {
   width: 52px;
   height: 52px;
   color: var(--accent-gold);
   margin-bottom: 2px;
-  border-color: rgba(200, 151, 63, 0.32);
+  border-color: rgba(201, 147, 59, 0.34);
 }
-.act-eat { width: 58px; height: 58px; color: var(--accent-basil); }
+.act-eat { width: 58px; height: 58px; color: var(--accent-tomato); }
 .act[aria-disabled="true"] { opacity: 0.45; }
 .act-label {
   font-size: 11px;
@@ -463,7 +474,7 @@ button:active { box-shadow: var(--neu-pressed); }
 
 /* ---------- Pages ---------- */
 .page { flex: 1; overflow-y: auto; padding: 12px 16px calc(32px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
-.page-title { font-size: 28px; line-height: 32px; }
+.page-title { font-size: 32px; line-height: 34px; font-weight: 700; }
 .page-sub { margin: 2px 0 14px; color: var(--text-secondary); font-size: 14px; }
 .section-title { font-size: 19px; line-height: 24px; margin: 0 0 10px; }
 .empty {
@@ -770,7 +781,7 @@ details.details-card > summary + * { margin-top: 12px; }
   margin-bottom: 4px;
 }
 .match-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.match h2 { font-size: 36px; color: var(--accent-tomato); font-style: italic; }
+.match h2 { font-size: 40px; color: var(--accent-tomato); font-style: italic; font-weight: 700; }
 .match-sub { margin: 0; font-family: var(--serif); font-style: italic; color: var(--text-secondary); }
 .match-place { margin: 4px 0 0; font-weight: 600; }
 .match-place span { font-weight: 500; color: var(--text-secondary); }
