@@ -1,0 +1,493 @@
+import { useMemo, useState } from "react";
+import { PIZZA_BY_ID, type Pizza } from "../data/pizzas";
+import {
+  USER_LABEL,
+  USER_SWITCH_LABEL,
+  awards,
+  blindVerdict,
+  compareUsers,
+  decisionLabel,
+  download,
+  fmtDuration,
+  fmtSeconds,
+  pickinessVerdict,
+  profileRoasts,
+  soloAnalytics,
+  speedVerdict,
+  telemetryFor,
+  toCsv,
+  toJson,
+  userSwipes,
+  type TelemetryMap,
+} from "../lib/analysis";
+import type { EatenMap } from "../lib/eaten";
+import { MUST_EAT_LIMIT } from "../lib/pacing";
+import { shareMatchCard } from "../lib/shareCard";
+import { swipeKey, type Swipe, type SwipeMap, type UserId } from "../lib/store";
+
+function Meter({
+  label,
+  sub,
+  pct,
+  value,
+  tone,
+  wide,
+}: {
+  label: string;
+  sub?: string;
+  pct: number | null;
+  value: string;
+  tone?: "basil" | "gold" | "pass";
+  wide?: boolean;
+}) {
+  return (
+    <div className={"meter-row" + (wide ? " wide-label" : "")}>
+      <span className="meter-label">
+        {label}
+        {sub && <small>{sub}</small>}
+      </span>
+      <span className="meter" aria-hidden="true">
+        <span className={"meter-fill" + (tone ? " " + tone : "")} style={{ width: Math.max(0, Math.min(100, pct ?? 0)) + "%" }} />
+      </span>
+      <span className="meter-val">{value}</span>
+    </div>
+  );
+}
+
+function pctText(v: number | null) {
+  return v === null ? "-" : v + "%";
+}
+
+function ExtremeRow({ kind, item }: { kind: string; item?: { swipe: Swipe; pizza?: Pizza } }) {
+  return (
+    <div className="extreme-row">
+      {item?.pizza ? <img src={item.pizza.photo} alt="" loading="lazy" /> : <span className="extreme-thumb-empty" />}
+      <div className="extreme-body">
+        <div className="extreme-kind">{kind}</div>
+        <div className="extreme-name">{item ? (item.pizza?.pizzeria ?? item.swipe.pizzaId) : "Not yet"}</div>
+      </div>
+      <div className="extreme-time">{item ? fmtSeconds(item.swipe.dwellMs) : "-"}</div>
+    </div>
+  );
+}
+
+function shortDecision(x: Swipe) {
+  return x.decision === "up" ? "Must eat" : x.decision === "right" ? "Yes" : "Pass";
+}
+
+export function TasteView({
+  swipes,
+  eaten,
+  syncLabel,
+  pendingCount,
+  guest = false,
+  viewer,
+  telemetry,
+  laps,
+  onReset,
+  onShare,
+  onNotify,
+}: {
+  swipes: SwipeMap;
+  eaten: EatenMap;
+  syncLabel: string;
+  pendingCount: number;
+  guest?: boolean;
+  viewer: UserId;
+  telemetry: TelemetryMap;
+  laps: Record<string, { seen: string[]; loops: number }>;
+  onReset: () => Promise<void>;
+  onShare: () => Promise<void>;
+  onNotify: (text: string) => void;
+}) {
+  const mineList = useMemo(() => (guest ? Object.values(swipes) : userSwipes(swipes, viewer)), [swipes, guest, viewer]);
+  const a = useMemo(() => soloAnalytics(mineList), [mineList]);
+  const cmp = useMemo(() => (guest ? null : compareUsers(swipes)), [swipes, guest]);
+  const cups = useMemo(() => (guest ? [] : awards(swipes)), [swipes, guest]);
+  const roasts = useMemo(() => (guest ? [] : profileRoasts(swipes)), [swipes, guest]);
+  const log = useMemo(() => Object.values(swipes).sort((x, y) => y.updatedAt - x.updatedAt), [swipes]);
+
+  const tele = telemetryFor(telemetry, guest ? "guest" : viewer);
+  const lapsDone = guest ? (laps.guest?.loops ?? 0) : (laps[viewer]?.loops ?? 0);
+  const mustUsed = a.mustCount;
+  const dwellMax = Math.max(a.dwellYes ?? 0, a.dwellNo ?? 0, a.dwellSuper ?? 0, 1);
+  const [confirm, setConfirm] = useState(false);
+  const [busyReset, setBusyReset] = useState(false);
+  const [busyCard, setBusyCard] = useState(false);
+  const who = guest ? "Your" : USER_SWITCH_LABEL[viewer] + "'s";
+  const bucket = (n: number) => (a.count ? Math.round((n / a.count) * 100) : 0);
+
+  const handleShareCard = async () => {
+    setBusyCard(true);
+    try {
+      const outcome = await shareMatchCard(swipes, guest, viewer);
+      onNotify(outcome === "shared" ? "Match card ready to share." : "Match card PNG saved.");
+    } catch {
+      onNotify("Could not generate match card.");
+    } finally {
+      setBusyCard(false);
+    }
+  };
+
+  return (
+    <section className="page" aria-label="Taste Profile">
+      <div className="taste-head">
+        <div>
+          <h2 className="page-title">Taste Profile</h2>
+          <p className="page-sub">
+            {guest ? "Your guest session analytics. Nothing here is saved." : "Swipe analytics for " + USER_SWITCH_LABEL[viewer] + ". Blind Margherita edition."}
+          </p>
+        </div>
+        <button type="button" className="btn share-card-btn" disabled={busyCard} onClick={() => void handleShareCard()}>
+          {busyCard ? "Baking..." : "Share card"}
+        </button>
+      </div>
+
+      <div className="analytics-stack">
+        <div className="stat-grid" aria-label="Summary">
+          <div className="stat-tile">
+            <span className="stat-num">
+              {a.avgDwell === null ? "-" : (a.avgDwell / 1000).toFixed(1)}
+              <small>s</small>
+            </span>
+            <span className="stat-label">Average look</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-num">{a.count}</span>
+            <span className="stat-label">Swiped</span>
+            <span className="stat-sub">{fmtDuration(a.totalDwell)} looking in total</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-num">
+              {a.yesRate === null ? "-" : a.yesRate}
+              <small>{a.yesRate === null ? "" : "%"}</small>
+            </span>
+            <span className="stat-label">Yes rate</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-num">
+              {mustUsed}
+              <small> / {MUST_EAT_LIMIT}</small>
+            </span>
+            <span className="stat-label">Must eats used</span>
+          </div>
+        </div>
+
+        <div className="analytics-card">
+          <h3 className="section-title">Time spent looking</h3>
+          <p className="card-note">{who} average dwell per decision.</p>
+          {a.count === 0 ? (
+            <p className="empty">Swipe a few cards and your looking time shows up here.</p>
+          ) : (
+            <>
+              <Meter label="Yes" sub="Eat it" pct={a.dwellYes === null ? 0 : (a.dwellYes / dwellMax) * 100} value={fmtSeconds(a.dwellYes)} tone="basil" />
+              <Meter label="No" sub="Pass" pct={a.dwellNo === null ? 0 : (a.dwellNo / dwellMax) * 100} value={fmtSeconds(a.dwellNo)} tone="pass" />
+              <Meter label="Super like" sub="Must eat" pct={a.dwellSuper === null ? 0 : (a.dwellSuper / dwellMax) * 100} value={fmtSeconds(a.dwellSuper)} tone="gold" />
+              <div className="extremes">
+                <ExtremeRow kind="Fastest instinct" item={a.fastest} />
+                <ExtremeRow kind="Longest hesitation" item={a.slowest} />
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="analytics-card">
+          <h3 className="section-title">Speed and pickiness</h3>
+          <div className="speed-block">
+            <div className="speed-head">
+              <span>Swipe speed</span>
+              <span>{fmtSeconds(a.avgDwell)}</span>
+            </div>
+            <span className="meter" aria-hidden="true">
+              <span className="meter-fill" style={{ width: (a.speed ?? 0) * 100 + "%" }} />
+            </span>
+            <p className="verdict">{speedVerdict(a)}</p>
+          </div>
+          <div className="sub-head">Impulse vs overthinking</div>
+          <Meter label="Impulse" sub="under 1.5s" pct={bucket(a.impulse)} value={a.count ? bucket(a.impulse) + "%" : "-"} tone="gold" wide />
+          <Meter label="Considered" sub="1.5s to 5s" pct={bucket(a.considered)} value={a.count ? bucket(a.considered) + "%" : "-"} wide />
+          <Meter label="Overthinking" sub="over 5s" pct={bucket(a.overthinking)} value={a.count ? bucket(a.overthinking) + "%" : "-"} tone="pass" wide />
+          <div className="speed-block picky-block">
+            <div className="speed-head">
+              <span>Pickiness</span>
+              <span>{pctText(a.passRate)} passed</span>
+            </div>
+            <span className="meter" aria-hidden="true">
+              <span className="meter-fill pass" style={{ width: (a.passRate ?? 0) + "%" }} />
+            </span>
+            <p className="verdict">{pickinessVerdict(a)}</p>
+          </div>
+          <Meter label="Yes" pct={a.yesRate} value={pctText(a.yesRate)} tone="basil" />
+          <Meter label="Must eat" pct={a.mustRate} value={pctText(a.mustRate)} tone="gold" />
+          <Meter label="Pass" pct={a.passRate} value={pctText(a.passRate)} tone="pass" />
+        </div>
+
+        <div className="analytics-card">
+          <h3 className="section-title">Preference insights</h3>
+          <div className="sub-head">Blind vs revealed</div>
+          {a.blindSeen === 0 || a.revealedSeen === 0 ? (
+            <p className="meter-empty">Not enough swipes yet. Try both Blind on and Blind off.</p>
+          ) : (
+            <>
+              <Meter label="Blind on" sub={a.blindSeen + " swipes"} pct={a.blindYesRate} value={pctText(a.blindYesRate)} wide />
+              <Meter label="Blind off" sub={a.revealedSeen + " swipes"} pct={a.revealedYesRate} value={pctText(a.revealedYesRate)} tone="basil" wide />
+            </>
+          )}
+          <p className="verdict">{blindVerdict(a)}</p>
+
+          <div className="sub-head">Crust style</div>
+          {a.styles.map((r) => (
+            <Meter key={r.label} label={r.label} sub={r.seen + " seen"} pct={r.rate} value={r.seen ? pctText(r.rate) : "-"} tone="basil" wide />
+          ))}
+
+          <div className="sub-head">Fermentation</div>
+          {a.fermentation.map((r) => (
+            <Meter key={r.label} label={r.label} sub={r.seen + " seen"} pct={r.rate} value={r.seen ? pctText(r.rate) : "-"} tone="gold" wide />
+          ))}
+
+          <div className="sub-head">Top neighbourhoods</div>
+          {a.neighbourhoods.length === 0 ? (
+            <p className="meter-empty">Needs at least two swipes in the same neighbourhood.</p>
+          ) : (
+            a.neighbourhoods.map((r) => (
+              <Meter key={r.label} label={r.label} sub={r.yes + "/" + r.seen + " yes"} pct={r.rate} value={pctText(r.rate)} wide />
+            ))
+          )}
+        </div>
+
+        <div className="analytics-card">
+          <h3 className="section-title">Session and interactions</h3>
+          <div className="telemetry-grid">
+            <div className="tele-tile">
+              <span className="tele-num">{Math.max(tele.longestYesStreak, a.longestYesRun)}</span>
+              <span className="tele-label">Longest yes streak</span>
+            </div>
+            <div className="tele-tile">
+              <span className="tele-num">{Math.max(tele.longestPassStreak, a.longestPassRun)}</span>
+              <span className="tele-label">Longest pass streak</span>
+            </div>
+            <div className="tele-tile">
+              <span className="tele-num">{lapsDone}</span>
+              <span className="tele-label">Laps completed</span>
+            </div>
+            <div className="tele-tile">
+              <span className="tele-num">{tele.undos}</span>
+              <span className="tele-label">Undos</span>
+            </div>
+            <div className="tele-tile">
+              <span className="tele-num">{tele.reports}</span>
+              <span className="tele-label">Reports to AVPN</span>
+            </div>
+            <div className="tele-tile">
+              <span className="tele-num">{tele.goldClicks}</span>
+              <span className="tele-label">Cotta Gold clicks</span>
+            </div>
+          </div>
+          <p className="verdict">
+            {tele.unmatches ? tele.unmatches + " unmatches. Cold, but the breakup lines were worth it." : "No unmatches yet. Everyone is still pretending this is serious."}
+          </p>
+        </div>
+
+        {!guest && cmp && (
+          <div className="analytics-card" aria-label="David vs Ale comparison">
+            <h3 className="section-title">David vs Ale, 27</h3>
+            <div className="compare-top">
+              <div className="compare-pct">{cmp.pct === null ? "-" : cmp.pct + "%"}</div>
+              <div>
+                <div className="compat-label">Agreement rate</div>
+                <div className="compat-note">
+                  {cmp.bothSeen
+                    ? "Agreed on " + cmp.agree + " of " + cmp.bothSeen + " Margheritas you have both swiped."
+                    : "Appears once you have both swiped the same card."}
+                </div>
+              </div>
+            </div>
+            <div className="compare-cols">
+              {(["david", "ale"] as UserId[]).map((u) => {
+                const x = u === "david" ? cmp.david : cmp.ale;
+                const top = x.styles.filter((r) => r.seen > 0).sort((p, q) => (q.rate ?? 0) - (p.rate ?? 0))[0];
+                return (
+                  <div className="compare-col" key={u}>
+                    <div className="compare-name">{USER_SWITCH_LABEL[u]}</div>
+                    <div className="compare-line">
+                      <span>Swiped</span>
+                      <span>{x.count}</span>
+                    </div>
+                    <div className="compare-line">
+                      <span>Yes rate</span>
+                      <span>{pctText(x.yesRate)}</span>
+                    </div>
+                    <div className="compare-line">
+                      <span>Average look</span>
+                      <span>{fmtSeconds(x.avgDwell)}</span>
+                    </div>
+                    <div className="compare-line">
+                      <span>Super likes</span>
+                      <span>{x.mustCount}</span>
+                    </div>
+                    <div className="compare-line">
+                      <span>Top style</span>
+                      <span>{top ? top.label : "-"}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="compare-line compare-summary">
+              <span>Pickier</span>
+              <span>{cmp.pickier}</span>
+            </div>
+            <div className="compare-line">
+              <span>Hesitates longer</span>
+              <span>{cmp.hesitator}</span>
+            </div>
+            <div className="sub-head">Biggest disagreements</div>
+            {cmp.disagreements.length === 0 ? (
+              <p className="meter-empty">No disagreements yet. Suspiciously harmonious.</p>
+            ) : (
+              <ul className="disagree-list">
+                {cmp.disagreements.map((d) => (
+                  <li key={d.pizza.id}>
+                    <span>{d.pizza.pizzeria}</span>
+                    <span>
+                      David: {shortDecision(d.david)} · Ale: {shortDecision(d.ale)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {!guest && (
+          <div className="analytics-card">
+            <h3 className="section-title">Couple awards</h3>
+            <div className="awards">
+              {cups.map((c) => (
+                <div key={c.title} className="award">
+                  {c.pizza && <img src={c.pizza.photo} alt="" loading="lazy" />}
+                  <div>
+                    <div className="award-title">{c.title}</div>
+                    <div className="award-head">{c.headline}</div>
+                    <div className="award-detail">{c.detail}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!guest && (
+          <div className="analytics-card">
+            <h3 className="section-title">Honest assessments</h3>
+            <div className="awards">
+              {roasts.map((r) => (
+                <div key={r.title} className="award roast">
+                  <div>
+                    <div className="award-title">{r.title}</div>
+                    <div className="award-head">{r.headline}</div>
+                    <div className="award-detail">{r.detail}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="forno-line">Uncensored 485°C forno porno</p>
+          </div>
+        )}
+
+        <details className="analytics-card details-card">
+          <summary>Details: export and swipe log</summary>
+          <div className="export">
+            <button
+              className="btn primary"
+              type="button"
+              onClick={() => download("cotta-swipes-" + new Date().toISOString().slice(0, 10) + ".json", toJson(swipes, eaten), "application/json")}
+            >
+              Export swipes (JSON)
+            </button>
+            <button
+              className="btn"
+              type="button"
+              onClick={() => download("cotta-swipes-" + new Date().toISOString().slice(0, 10) + ".csv", toCsv(swipes, eaten), "text/csv")}
+            >
+              Export CSV
+            </button>
+          </div>
+          <p className="sync-line">
+            {syncLabel}
+            {pendingCount ? " · " + pendingCount + " waiting to sync" : ""} · {log.length} swipes logged
+          </p>
+          {log.length === 0 ? (
+            <p className="empty">Nothing logged yet.</p>
+          ) : (
+            <div className="log-wrap">
+              <table className="log">
+                <thead>
+                  <tr>
+                    <th>Who</th>
+                    <th>Margherita</th>
+                    <th>Swipe</th>
+                    <th>Look time</th>
+                    <th>Blind</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {log.map((x) => (
+                    <tr key={swipeKey(x.user, x.pizzaId)}>
+                      <td>{guest ? "You" : USER_LABEL[x.user]}</td>
+                      <td>{PIZZA_BY_ID[x.pizzaId]?.pizzeria ?? x.pizzaId}</td>
+                      <td>{decisionLabel(x)}</td>
+                      <td>{(x.dwellMs / 1000).toFixed(1)}s</td>
+                      <td>{x.blindMode ? "On" : "Off"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </details>
+
+        <p className="credits">
+          Photos: real Margheritas from each pizzeria, via Scatti di Gusto, TasteAtlas, Flickr and our Napoli map gallery.
+        </p>
+
+        {!guest && (
+          <div className="taste-footer">
+            <button className="share-guest" type="button" onClick={() => void onShare()}>
+              Share guest link
+            </button>
+            <div className="reset-box">
+              {!confirm ? (
+                <button className="btn reset-btn" type="button" onClick={() => setConfirm(true)}>
+                  Reset all data
+                </button>
+              ) : (
+                <div className="reset-confirm" role="group" aria-label="Confirm reset">
+                  <p>Reset all swipes and analytics for David and Ale? This cannot be undone.</p>
+                  <div className="reset-actions">
+                    <button
+                      className="btn primary"
+                      type="button"
+                      disabled={busyReset}
+                      onClick={async () => {
+                        setBusyReset(true);
+                        await onReset();
+                        setBusyReset(false);
+                        setConfirm(false);
+                      }}
+                    >
+                      Yes, reset everything
+                    </button>
+                    <button className="btn" type="button" onClick={() => setConfirm(false)} disabled={busyReset}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

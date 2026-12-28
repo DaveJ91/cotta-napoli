@@ -1,4 +1,5 @@
 import { PIZZAS, PIZZA_BY_ID, type MargheritaStyle, type Pizza } from "../data/pizzas";
+import type { EatenMap } from "./eaten";
 import { swipeKey, type Swipe, type SwipeMap, type UserId } from "./store";
 
 export const USERS: UserId[] = ["david", "ale"];
@@ -87,32 +88,6 @@ export function compatibility(swipes: SwipeMap): Compat {
     if (isYes(d) === isYes(a)) agree++;
   }
   return { bothSeen, agree, pct: bothSeen ? Math.round((agree / bothSeen) * 100) : null };
-}
-
-export interface StyleRow {
-  style: MargheritaStyle;
-  total: number;
-  davidYes: number;
-  davidSeen: number;
-  aleYes: number;
-  aleSeen: number;
-}
-
-export function styleBreakdown(swipes: SwipeMap): StyleRow[] {
-  const styles: MargheritaStyle[] = ["Classic", "Ruota di Carro", "Canotto", "Contemporary"];
-  return styles.map((style) => {
-    const cards = PIZZAS.filter((p) => p.style === style);
-    const row: StyleRow = { style, total: cards.length, davidYes: 0, davidSeen: 0, aleYes: 0, aleSeen: 0 };
-    for (const p of cards) {
-      const d = get(swipes, "david", p.id);
-      const a = get(swipes, "ale", p.id);
-      if (d) row.davidSeen++;
-      if (isYes(d)) row.davidYes++;
-      if (a) row.aleSeen++;
-      if (isYes(a)) row.aleYes++;
-    }
-    return row;
-  });
 }
 
 export interface Award {
@@ -256,27 +231,65 @@ function csvCell(v: unknown): string {
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
-export function toCsv(swipes: SwipeMap): string {
-  const header = ["user", "pizzaId", "pizzeria", "neighbourhood", "style", "decision", "decisionLabel", "dwellMs", "blindMode", "createdAt", "updatedAt"];
+export function toCsv(swipes: SwipeMap, eaten: EatenMap = {}): string {
+  const header = [
+    "user",
+    "pizzaId",
+    "pizzeria",
+    "neighbourhood",
+    "style",
+    "decision",
+    "decisionLabel",
+    "dwellMs",
+    "blindMode",
+    "eatenInNapoli",
+    "tripRating",
+    "tripNote",
+    "createdAt",
+    "updatedAt",
+  ];
   const rows = Object.values(swipes)
     .slice()
     .sort((a, b) => a.updatedAt - b.updatedAt)
     .map((s) => {
       const p = PIZZA_BY_ID[s.pizzaId];
-      return [s.user, s.pizzaId, p?.pizzeria, p?.neighbourhood, p?.style, s.decision, decisionLabel(s), s.dwellMs, s.blindMode, new Date(s.createdAt).toISOString(), new Date(s.updatedAt).toISOString()];
+      const trip = eaten[s.pizzaId];
+      return [
+        s.user,
+        s.pizzaId,
+        p?.pizzeria,
+        p?.neighbourhood,
+        p?.style,
+        s.decision,
+        decisionLabel(s),
+        s.dwellMs,
+        s.blindMode,
+        trip?.eaten ? "yes" : "no",
+        trip?.rating ?? "",
+        trip?.note ?? "",
+        new Date(s.createdAt).toISOString(),
+        new Date(s.updatedAt).toISOString(),
+      ];
     });
   return [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
 }
 
-export function toJson(swipes: SwipeMap): string {
+export function toJson(swipes: SwipeMap, eaten: EatenMap = {}): string {
   const rows = Object.values(swipes)
     .slice()
     .sort((a, b) => a.updatedAt - b.updatedAt)
     .map((s) => {
       const p = PIZZA_BY_ID[s.pizzaId];
-      return { ...s, pizzeria: p?.pizzeria, neighbourhood: p?.neighbourhood, style: p?.style };
+      const trip = eaten[s.pizzaId];
+      return {
+        ...s,
+        pizzeria: p?.pizzeria,
+        neighbourhood: p?.neighbourhood,
+        style: p?.style,
+        ...(trip?.eaten ? { eatenInNapoli: true, tripRating: trip.rating, tripNote: trip.note } : {}),
+      };
     });
-  return JSON.stringify({ app: "Cotta", session: "napoli-2027", exportedAt: new Date().toISOString(), swipes: rows }, null, 2);
+  return JSON.stringify({ app: "Cotta", session: "napoli-2027", exportedAt: new Date().toISOString(), swipes: rows, eaten }, null, 2);
 }
 
 export function download(filename: string, text: string, mime: string) {
@@ -404,7 +417,9 @@ export function soloAnalytics(list: Swipe[]): SoloAnalytics {
   for (const s of list) {
     const hood = PIZZA_BY_ID[s.pizzaId]?.neighbourhood;
     if (!hood) continue;
-    byHood.set(hood, [...(byHood.get(hood) ?? []), s]);
+    const group = byHood.get(hood);
+    if (group) group.push(s);
+    else byHood.set(hood, [s]);
   }
   const neighbourhoods = [...byHood.entries()]
     .map(([label, xs]) => rateRow(label, xs))

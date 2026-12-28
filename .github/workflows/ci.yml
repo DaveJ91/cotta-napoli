@@ -32,6 +32,8 @@ jobs:
         # The root tsconfig is a solution file ("files": []), so plain
         # "tsc --noEmit" checks nothing. "tsc -b" typechecks every referenced project.
         run: npx tsc -b --pretty false
+      - name: Unit tests
+        run: npm test
       - name: Production build
         run: npm run build
       - name: Guardrails (no em dashes in copy, no Inter font)

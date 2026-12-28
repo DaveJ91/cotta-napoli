@@ -75,36 +75,38 @@ function isSwipe(x: unknown): x is Swipe {
 type Pending = Record<string, "set" | "delete">;
 
 export function useSwipeStore(persistLocal = true) {
-  const persistRef = useRef(persistLocal);
-  persistRef.current = persistLocal;
   const [remote, setRemote] = useState<SwipeMap>({});
   const [local, setLocal] = useState<SwipeMap>(() => readJson<SwipeMap>(LS_SWIPES, {}));
   const [pending, setPending] = useState<Pending>(() => readJson<Pending>(LS_PENDING, {}));
   const [sync, setSync] = useState<SyncState>("connecting");
   const [fromCache, setFromCache] = useState(true);
   const pendingRef = useRef(pending);
-  pendingRef.current = pending;
   // Bumped by Reset all data. Writes started before a reset must not land after it,
   // and a snapshot that arrives mid-reset must not bring deleted swipes back.
   const epochRef = useRef(0);
   const resettingRef = useRef(false);
   const inflightSets = useRef(new Set<Promise<unknown>>());
   const localRef = useRef(local);
-  localRef.current = local;
 
   const col = useMemo(() => collection(db, ...SWIPES_PATH), []);
 
-  const savePending = (p: Pending) => {
-    pendingRef.current = p;
-    setPending(p);
-    if (persistRef.current) writeJson(LS_PENDING, p);
-  };
+  const savePending = useCallback(
+    (p: Pending) => {
+      pendingRef.current = p;
+      setPending(p);
+      if (persistLocal) writeJson(LS_PENDING, p);
+    },
+    [persistLocal],
+  );
 
-  const saveLocal = (m: SwipeMap) => {
-    localRef.current = m;
-    setLocal(m);
-    if (persistRef.current) writeJson(LS_SWIPES, m);
-  };
+  const saveLocal = useCallback(
+    (m: SwipeMap) => {
+      localRef.current = m;
+      setLocal(m);
+      if (persistLocal) writeJson(LS_SWIPES, m);
+    },
+    [persistLocal],
+  );
 
   const flush = useCallback(async () => {
     if (resettingRef.current) return;
@@ -126,13 +128,10 @@ export function useSwipeStore(persistLocal = true) {
         /* stays pending, retried later */
       }
     }
-  }, [col]);
+  }, [col, savePending]);
 
   useEffect(() => {
-    if (!persistLocal) {
-      setSync("local");
-      return;
-    }
+    if (!persistLocal) return;
     let unsub: Unsubscribe | undefined;
     try {
       unsub = onSnapshot(
@@ -166,7 +165,7 @@ export function useSwipeStore(persistLocal = true) {
         () => setSync("local"),
       );
     } catch {
-      setSync("local");
+      /* offline or unavailable: effectiveSync falls back via catch below */
     }
     const onOnline = () => void flush();
     window.addEventListener("online", onOnline);
@@ -174,7 +173,7 @@ export function useSwipeStore(persistLocal = true) {
       unsub?.();
       window.removeEventListener("online", onOnline);
     };
-  }, [col, flush]);
+  }, [col, flush, persistLocal, saveLocal]);
 
   const swipes = useMemo<SwipeMap>(() => {
     const merged: SwipeMap = { ...local, ...remote };
@@ -209,7 +208,7 @@ export function useSwipeStore(persistLocal = true) {
         .finally(() => inflightSets.current.delete(write));
       inflightSets.current.add(write);
     },
-    [col, remote],
+    [col, remote, saveLocal, savePending],
   );
 
   const removeSwipe = useCallback(
@@ -227,9 +226,8 @@ export function useSwipeStore(persistLocal = true) {
         })
         .catch(() => setSync("local"));
     },
-    [col],
+    [col, saveLocal, savePending],
   );
-
 
   const resetAll = useCallback(async () => {
     epochRef.current += 1;
@@ -283,10 +281,14 @@ export function useSwipeStore(persistLocal = true) {
     window.setTimeout(() => {
       resettingRef.current = false;
     }, 1500);
-  }, [col, remote]);
+  }, [col, remote, saveLocal, savePending]);
 
   const pendingCount = Object.keys(pending).length;
-  const effectiveSync: SyncState = sync === "live" && fromCache && pendingCount > 0 ? "offline" : sync;
+  const effectiveSync: SyncState = !persistLocal
+    ? "local"
+    : sync === "live" && fromCache && pendingCount > 0
+      ? "offline"
+      : sync;
 
   return { swipes, putSwipe, removeSwipe, resetAll, sync: effectiveSync, pendingCount };
 }

@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { motion, useMotionValue, useTransform, useMotionValueEvent, animate, type MotionValue, type PanInfo } from "framer-motion";
 import type { Pizza } from "../data/pizzas";
 import type { Decision } from "../lib/store";
@@ -50,13 +50,15 @@ interface Props {
   onLikeBlocked?: () => void;
   /** Shared 0..1 drag progress so the cards behind can lift without React re-renders. */
   dragProgress?: MotionValue<number>;
+  /** Open the detailed crust zoom & full bio sheet. */
+  onInspect?: () => void;
 }
 
 const X_THRESHOLD = 100;
 const Y_THRESHOLD = 90;
 
 export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
-  { pizza, blind, depth, active, onDecide, canMustEat, onMustEatBlocked, likesLocked = false, onLikeBlocked, dragProgress },
+  { pizza, blind, depth, active, onDecide, canMustEat, onMustEatBlocked, likesLocked = false, onLikeBlocked, dragProgress, onInspect },
   ref,
 ) {
   const x = useMotionValue(0);
@@ -85,6 +87,20 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   }, [active, dragProgress, pizza.id]);
 
   const snapSpring = { type: "spring" as const, stiffness: 380, damping: 32, mass: 0.8 };
+  const cleanupFlyRef = useRef<(() => void) | null>(null);
+  const pointerDownAt = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cleanupFlyRef.current?.();
+      cleanupFlyRef.current = null;
+    };
+  }, []);
+
+  const snapBack = () => {
+    animate(x, 0, snapSpring);
+    animate(y, 0, snapSpring);
+  };
 
   const fly = (decision: Decision, velocity?: { x: number; y: number }) => {
     if (likesLocked && decision !== "left") {
@@ -92,6 +108,7 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
       snapBack();
       return;
     }
+    cleanupFlyRef.current?.();
     const target =
       decision === "left"
         ? { x: -560, y: 40 }
@@ -103,40 +120,36 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
     const ax = animate(x, target.x, { ...exit, velocity: velocity?.x ?? 0 });
     animate(y, target.y, { ...exit, velocity: velocity?.y ?? 0 });
     let done = false;
+    let stopX = () => {};
+    let stopY = () => {};
+    let fallbackTimer = 0;
+    const cleanup = () => {
+      stopX();
+      stopY();
+      window.clearTimeout(fallbackTimer);
+    };
+    cleanupFlyRef.current = cleanup;
     const finish = () => {
       if (done) return;
       done = true;
+      cleanup();
+      cleanupFlyRef.current = null;
       onDecide(decision);
     };
     // Hand over once the card is essentially off screen, so the next card never pops in mid-flight.
     const offscreen = () =>
       decision === "up" ? y.get() < -560 : Math.abs(x.get()) > 400;
-    const stopX = x.on("change", () => {
-      if (offscreen()) {
-        stopX();
-        finish();
-      }
+    stopX = x.on("change", () => {
+      if (offscreen()) finish();
     });
-    const stopY = y.on("change", () => {
-      if (offscreen()) {
-        stopY();
-        finish();
-      }
+    stopY = y.on("change", () => {
+      if (offscreen()) finish();
     });
-    ax.then(() => {
-      stopX();
-      stopY();
-      finish();
-    });
-    window.setTimeout(finish, 520);
+    ax.then(finish);
+    fallbackTimer = window.setTimeout(finish, 520);
   };
 
   useImperativeHandle(ref, () => ({ fly }));
-
-  const snapBack = () => {
-    animate(x, 0, snapSpring);
-    animate(y, 0, snapSpring);
-  };
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const ox = info.offset.x;
@@ -203,7 +216,20 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
       aria-hidden={!active}
       data-pizza={active ? pizza.id : undefined}
     >
-      <div className="card-photo-wrap">
+      <div
+        className="card-photo-wrap"
+        onPointerDown={(e) => {
+          if (!active) return;
+          pointerDownAt.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          if (!active || !onInspect || !pointerDownAt.current) return;
+          const dx = Math.abs(e.clientX - pointerDownAt.current.x);
+          const dy = Math.abs(e.clientY - pointerDownAt.current.y);
+          pointerDownAt.current = null;
+          if (dx < 8 && dy < 8) onInspect();
+        }}
+      >
         <img
           className="card-photo"
           src={pizza.photo}
@@ -212,6 +238,21 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
           loading="eager"
           decoding="async"
         />
+        {active && onInspect && (
+          <button
+            type="button"
+            className="inspect-trigger"
+            aria-label="Inspect crust and full bio"
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onInspect();
+            }}
+          >
+            Zoom + Bio
+          </button>
+        )}
         {active && (
           <>
             <motion.div className="stamp stamp-right" style={{ opacity: rightOpacity, scale: rightScale }}>
