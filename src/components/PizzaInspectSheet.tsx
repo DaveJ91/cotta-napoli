@@ -85,6 +85,7 @@ export function PizzaInspectSheet({
     onDecideButton?.(decision);
   };
 
+  const googleReviewsUrl = intel?.google?.url ?? mapsUrl(pizza);
   const hasScores = Boolean(
     intel?.google ||
       intel?.tripAdvisor ||
@@ -144,11 +145,23 @@ export function PizzaInspectSheet({
             <div className="scores-panel" aria-label="Pizza scores and guide honors">
               <span className="inspect-label">Scores &amp; Napoli guides</span>
               <div className="scores-row">
-                {intel?.google && (
-                  <span className="score-pill score-google">
-                    <strong>★ {intel.google.rating.toFixed(1)}</strong> Google ({formatReviewCount(intel.google.reviewCount)})
-                  </span>
-                )}
+                {intel?.google &&
+                  (blind ? (
+                    <span className="score-pill score-google">
+                      <strong>★ {intel.google.rating.toFixed(1)}</strong> Google ({formatReviewCount(intel.google.reviewCount)})
+                    </span>
+                  ) : (
+                    <a
+                      className="score-pill score-google score-link"
+                      href={googleReviewsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={"Open Google Reviews for " + pizza.pizzeria}
+                    >
+                      <strong>★ {intel.google.rating.toFixed(1)}</strong> Google ({formatReviewCount(intel.google.reviewCount)})
+                      <span className="score-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  ))}
                 {intel?.tripAdvisor && (
                   <span className="score-pill score-ta">
                     <strong>◎ {intel.tripAdvisor.rating.toFixed(1)}</strong> TripAdvisor
@@ -234,16 +247,28 @@ export function PizzaInspectSheet({
                       {rev.relativeTime && <span className="review-time">{rev.relativeTime}</span>}
                     </div>
                     <p className="review-body">
-                      "<RedactedText text={rev.text} pizza={pizza} blind={blind} />"
+                      "<RedactedText text={rev.text} pizza={pizza} blind={blind} extraTerms={history?.redactTerms} />"
                     </p>
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="reviews-empty">
-                Real Google reviews &amp; TripAdvisor scores appear here once synced via Google Places API (`npm run db:enrich-reviews`).
+                No cached Google reviews for this spot yet.
               </p>
             )}
+            <a
+              className="reviews-more-link"
+              href={googleReviewsUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {intel?.google?.reviewCount
+                ? "Read all " + formatReviewCount(intel.google.reviewCount) + " reviews on Google"
+                : "Open Google Reviews"}
+              {blind ? " (reveals name)" : ""}
+              <span aria-hidden="true"> ↗</span>
+            </a>
           </div>
 
           <div className="card-anthem inspect-anthem">
