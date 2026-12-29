@@ -1,5 +1,5 @@
-const SHELL_CACHE = "cotta-shell-v2";
-const PHOTO_CACHE = "cotta-photos-v1";
+const SHELL_CACHE = "cotta-shell-v3";
+const PHOTO_CACHE = "cotta-photos-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

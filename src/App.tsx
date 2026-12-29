@@ -742,6 +742,7 @@ export default function App() {
             className={"tab" + (tab === id ? " on" : "")}
             onClick={() => {
               setInspectOpen(false);
+              setToast(null);
               setTab(id);
             }}
             aria-current={tab === id}
