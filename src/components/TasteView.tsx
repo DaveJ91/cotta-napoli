@@ -52,8 +52,8 @@ function Meter({
           style={{ width: Math.max(0, Math.min(100, pct ?? 0)) + "%", transformOrigin: "left center" }}
           initial={{ scaleX: 0 }}
           whileInView={{ scaleX: 1 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ type: "spring", stiffness: 220, damping: 28 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ type: "spring", stiffness: 260, damping: 30 }}
         />
       </span>
       <span className="meter-val">{value}</span>
@@ -297,7 +297,7 @@ export function TasteView({
           <h3 className="section-title">Preference insights</h3>
           <div className="sub-head">Blind vs revealed</div>
           {a.blindSeen === 0 || a.revealedSeen === 0 ? (
-            <p className="meter-empty">Not enough swipes yet. Try both Blind on and Blind off.</p>
+            <p className="meter-empty">Swipe in both Blind on and Blind off modes to see how much names sway you.</p>
           ) : (
             <>
               <Meter label="Blind on" sub={a.blindSeen + " swipes"} pct={a.blindYesRate} value={pctText(a.blindYesRate)} wide />
@@ -309,9 +309,9 @@ export function TasteView({
                 tone="basil"
                 wide
               />
+              <p className="verdict">{blindVerdict(a)}</p>
             </>
           )}
-          <p className="verdict">{blindVerdict(a)}</p>
 
           <div className="sub-head">Crust style</div>
           {a.styles.map((r) => (
@@ -386,15 +386,15 @@ export function TasteView({
           <div className="telemetry-grid">
             <div className="tele-tile">
               <span className="tele-num">{Math.max(tele.longestYesStreak, a.longestYesRun)}</span>
-              <span className="tele-label">Longest yes streak</span>
+              <span className="tele-label">Yes streak</span>
             </div>
             <div className="tele-tile">
               <span className="tele-num">{Math.max(tele.longestPassStreak, a.longestPassRun)}</span>
-              <span className="tele-label">Longest pass streak</span>
+              <span className="tele-label">Pass streak</span>
             </div>
             <div className="tele-tile">
               <span className="tele-num">{lapsDone}</span>
-              <span className="tele-label">Laps completed</span>
+              <span className="tele-label">Laps done</span>
             </div>
             <div className="tele-tile">
               <span className="tele-num">{tele.undos}</span>
@@ -402,11 +402,11 @@ export function TasteView({
             </div>
             <div className="tele-tile">
               <span className="tele-num">{tele.reports}</span>
-              <span className="tele-label">Reports to AVPN</span>
+              <span className="tele-label">AVPN reports</span>
             </div>
             <div className="tele-tile">
               <span className="tele-num">{tele.goldClicks}</span>
-              <span className="tele-label">Cotta Gold clicks</span>
+              <span className="tele-label">Gold clicks</span>
             </div>
           </div>
           <p className="verdict">
@@ -579,9 +579,9 @@ export function TasteView({
                 <thead>
                   <tr>
                     <th>Who</th>
-                    <th>Margherita</th>
+                    <th>Pizza</th>
                     <th>Swipe</th>
-                    <th>Look time</th>
+                    <th>Look</th>
                     <th>Blind</th>
                   </tr>
                 </thead>
