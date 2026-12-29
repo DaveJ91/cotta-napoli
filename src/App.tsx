@@ -1087,6 +1087,22 @@ export default function App() {
               lapsDone={lapState.loops}
               onReset={resetMine}
               onOpenRoom={() => setAccountOpen(true)}
+              onRescueLegend={(pizza) => {
+                const prev = get(swipes, actorId, pizza.id);
+                putSwipe({
+                  user: actorId,
+                  pizzaId: pizza.id,
+                  decision: "right",
+                  dwellMs: prev?.dwellMs ?? 2000,
+                  blindMode: false,
+                });
+                setUnmatchedByScope((curMap) => {
+                  const cur = curMap[scopeId] ?? [];
+                  if (!cur.includes(pizza.id)) return curMap;
+                  return { ...curMap, [scopeId]: cur.filter((id) => id !== pizza.id) };
+                });
+                showNotice("Forgiven! " + pizza.pizzeria + " rescued to your Shortlist 🤌", 2800);
+              }}
               onNotify={(msg) => showNotice(msg)}
             />
           </Suspense>
