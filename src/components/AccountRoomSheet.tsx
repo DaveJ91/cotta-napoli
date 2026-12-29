@@ -42,6 +42,7 @@ export function AccountRoomSheet({
   onCreateRoom,
   onJoinRoom,
   onLeaveRoom,
+  onDismissInvite,
   onCopyInvite,
   onClose,
 }: {
@@ -58,6 +59,7 @@ export function AccountRoomSheet({
   onCreateRoom: () => void;
   onJoinRoom: (code: string) => void;
   onLeaveRoom: () => Promise<void>;
+  onDismissInvite: () => void;
   onCopyInvite: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -114,10 +116,15 @@ export function AccountRoomSheet({
               match pizzas live with a partner or travel crew.
             </p>
             {roomId && (
-              <p className="room-invite-banner">
-                You opened invite link for room <strong>{roomId}</strong>. Sign in with Google to join and start
-                matching.
-              </p>
+              <div className="room-invite-banner">
+                <p>
+                  You opened invite link for room <strong>{roomId}</strong>. Sign in with Google to join and start
+                  matching.
+                </p>
+                <button type="button" className="dismiss-invite-btn" onClick={onDismissInvite}>
+                  Dismiss invite
+                </button>
+              </div>
             )}
             <button
               type="button"
