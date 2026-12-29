@@ -1,5 +1,15 @@
+import coordsRaw from "../data/coords.json";
 import { intelFor } from "../data/reviews";
 import type { RankedRow } from "./analysis";
+
+const COORDS = coordsRaw as Record<string, { lat: number; lng: number }>;
+
+export interface CrawlWalkStats {
+  distanceKm: number;
+  walkMinutes: number;
+  espressos: number;
+  waistband: string;
+}
 
 export interface CrawlZone {
   id: string;
@@ -8,6 +18,7 @@ export interface CrawlZone {
   rows: RankedRow[];
   avgGoogle: number | null;
   routeUrl: string;
+  walk: CrawlWalkStats;
 }
 
 interface ZoneRule {
@@ -62,7 +73,7 @@ const ZONE_RULES: readonly ZoneRule[] = [
   },
 ];
 
-function zoneForNeighbourhood(neighbourhood: string): { id: string; name: string; subtitle: string } {
+export function zoneForNeighbourhood(neighbourhood: string): { id: string; name: string; subtitle: string } {
   for (const rule of ZONE_RULES) {
     if (rule.match.test(neighbourhood)) {
       return { id: rule.id, name: rule.name, subtitle: rule.subtitle };
@@ -75,9 +86,50 @@ function zoneForNeighbourhood(neighbourhood: string): { id: string; name: string
   };
 }
 
+function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const lat1 = (a.lat * Math.PI) / 180;
+  const lat2 = (b.lat * Math.PI) / 180;
+  const sinDLat = Math.sin(dLat / 2);
+  const sinDLng = Math.sin(dLng / 2);
+  const h = sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLng * sinDLng;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** Estimates real Naples walking distance & carb-survival telemetry from verified GPS coordinates. */
+export function estimateCrawlWalk(rows: readonly RankedRow[]): CrawlWalkStats {
+  const pts = rows
+    .slice(0, 6)
+    .map((r) => COORDS[r.pizza.id])
+    .filter((c): c is { lat: number; lng: number } => Boolean(c));
+  let straightKm = 0;
+  for (let i = 1; i < pts.length; i++) {
+    straightKm += haversineKm(pts[i - 1], pts[i]);
+  }
+  // Naples street alleys average ~1.25x straight-line distance; ~4.4 km/h walking speed.
+  const distanceKm = Number((straightKm * 1.25).toFixed(1));
+  const walkMinutes = pts.length > 1 ? Math.max(3, Math.round((distanceKm / 4.4) * 60)) : 0;
+  const stops = rows.length;
+  const espressos = Math.max(1, Math.min(5, Math.ceil(stops * 0.75)));
+  const waistband =
+    stops >= 4
+      ? "Elasticated mandatory"
+      : stops === 3
+        ? "Top button undone"
+        : stops === 2
+          ? "Comfortable stretch"
+          : "Standard belt";
+  return { distanceKm, walkMinutes, espressos, waistband };
+}
+
 export function buildWalkingRouteUrl(rows: readonly RankedRow[]): string {
   const stops = rows.slice(0, 6).map((r) => {
-    const q = r.pizza.address && r.pizza.address !== "Napoli" ? r.pizza.pizzeria + ", " + r.pizza.address : r.pizza.pizzeria + ", Napoli";
+    const q =
+      r.pizza.address && r.pizza.address !== "Napoli"
+        ? r.pizza.pizzeria + ", " + r.pizza.address
+        : r.pizza.pizzeria + ", Napoli";
     return encodeURIComponent(q);
   });
   if (stops.length === 0) return "https://www.google.com/maps/search/?api=1&query=Naples+pizza";
@@ -94,7 +146,7 @@ export function buildWalkingRouteUrl(rows: readonly RankedRow[]): string {
   );
 }
 
-/** Groups matched pizzas into walkable Naples neighbourhood clusters with walking route links. */
+/** Groups matched pizzas into walkable Naples neighbourhood clusters with real GPS walking stats. */
 export function buildCrawlZones(rows: readonly RankedRow[]): CrawlZone[] {
   const map = new Map<string, { id: string; name: string; subtitle: string; rows: RankedRow[] }>();
   const seenPizzerias = new Set<string>();
@@ -122,6 +174,7 @@ export function buildCrawlZones(rows: readonly RankedRow[]): CrawlZone[] {
         ...z,
         avgGoogle,
         routeUrl: buildWalkingRouteUrl(z.rows),
+        walk: estimateCrawlWalk(z.rows),
       };
     })
     .sort((a, b) => b.rows.length - a.rows.length || (b.avgGoogle ?? 0) - (a.avgGoogle ?? 0));

@@ -22,10 +22,26 @@ import {
 } from "../lib/analysis";
 import type { EatenMap } from "../lib/eaten";
 import { classifyArchetype } from "../lib/archetype";
+import {
+  computeDistrictAffinity,
+  computeHypeLab,
+  computeRadarAxes,
+  computeRealityCheck,
+  computeShameAndSleepers,
+  computeSwipePsychology,
+} from "../lib/deepAnalytics";
 import { MUST_EAT_LIMIT } from "../lib/pacing";
 import { shareMatchCard } from "../lib/shareCard";
 import { swipeKey, type Swipe, type SwipeMap } from "../lib/store";
 import { ArchetypeCard } from "./ArchetypeCard";
+import {
+  CrustRadarChart,
+  DistrictAffinityCard,
+  HallOfShameCard,
+  HypeVsTasteCard,
+  PizzaPassportCard,
+  PsychologyChartsCard,
+} from "./TasteVisuals";
 
 function Meter({
   label,
@@ -100,6 +116,7 @@ export function TasteView({
   lapsDone,
   onReset,
   onOpenRoom,
+  onRescueLegend,
   onNotify,
 }: {
   pizzas: Pizza[];
@@ -117,11 +134,26 @@ export function TasteView({
   lapsDone: number;
   onReset: () => Promise<void>;
   onOpenRoom: () => void;
+  onRescueLegend: (pizza: Pizza) => void;
   onNotify: (text: string) => void;
 }) {
   const mineList = useMemo(() => userSwipes(swipes, me.id, pizzas), [swipes, me.id, pizzas]);
+  const partnerList = useMemo(
+    () => (partner ? userSwipes(swipes, partner.id, pizzas) : []),
+    [swipes, partner, pizzas],
+  );
   const a = useMemo(() => soloAnalytics(mineList, pizzaById), [mineList, pizzaById]);
   const archetype = useMemo(() => classifyArchetype(mineList, pizzaById, a), [mineList, pizzaById, a]);
+  const radar = useMemo(() => computeRadarAxes(mineList, pizzaById), [mineList, pizzaById]);
+  const partnerRadar = useMemo(
+    () => (partner && partnerList.length > 0 ? computeRadarAxes(partnerList, pizzaById) : null),
+    [partner, partnerList, pizzaById],
+  );
+  const hypeLab = useMemo(() => computeHypeLab(mineList, pizzaById), [mineList, pizzaById]);
+  const psy = useMemo(() => computeSwipePsychology(mineList), [mineList]);
+  const shame = useMemo(() => computeShameAndSleepers(mineList, pizzaById), [mineList, pizzaById]);
+  const districtData = useMemo(() => computeDistrictAffinity(mineList, pizzaById), [mineList, pizzaById]);
+  const reality = useMemo(() => computeRealityCheck(mineList, eaten, pizzaById), [mineList, eaten, pizzaById]);
   const cmp = useMemo(
     () => (partner ? compareUsers(swipes, me, partner, pizzas, pizzaById) : null),
     [swipes, me, partner, pizzas, pizzaById],
@@ -210,6 +242,31 @@ export function TasteView({
             <span className="stat-label">Must eats used</span>
           </div>
         </div>
+
+        <CrustRadarChart
+          axes={radar}
+          partnerAxes={partnerRadar}
+          meLabel={me.label}
+          partnerLabel={partner?.label}
+          hasData={a.count > 0}
+        />
+
+        <HypeVsTasteCard data={hypeLab} />
+
+        {a.count > 0 && <PsychologyChartsCard psy={psy} />}
+
+        <HallOfShameCard
+          legends={shame.coldSlicedLegends}
+          sleepers={shame.sleeperCrushes}
+          onRescue={onRescueLegend}
+        />
+
+        <DistrictAffinityCard
+          districts={districtData.districts}
+          soulDistrict={districtData.soulDistrict}
+        />
+
+        <PizzaPassportCard data={reality} />
 
         <div className="analytics-card">
           <h3 className="section-title">Time spent looking</h3>

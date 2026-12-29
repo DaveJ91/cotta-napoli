@@ -13,7 +13,7 @@ import {
   type RankedRow,
   type Tier,
 } from "../lib/analysis";
-import { buildCrawlZones } from "../lib/crawls";
+import { buildCrawlZones, buildWalkingRouteUrl, estimateCrawlWalk } from "../lib/crawls";
 import type { EatenMap } from "../lib/eaten";
 import { googleMapsUrl } from "../lib/links";
 import type { Swipe, SwipeMap } from "../lib/store";
@@ -22,6 +22,7 @@ import { PizzaInspectSheet } from "./PizzaInspectSheet";
 
 const BracketSheet = lazy(() => import("./BracketSheet").then((m) => ({ default: m.BracketSheet })));
 const NapoliMapView = lazy(() => import("./NapoliMapView").then((m) => ({ default: m.NapoliMapView })));
+const RouletteSheet = lazy(() => import("./RouletteSheet").then((m) => ({ default: m.RouletteSheet })));
 
 const TIERS: Tier[] = ["double", "super", "both", "onesided"];
 type EatenFilter = "all" | "todo" | "eaten";
@@ -72,6 +73,8 @@ export function MatchesView({
   const [mode, setMode] = useState<MatchesMode>("list");
   const [filter, setFilter] = useState<EatenFilter>("all");
   const [bracketOpen, setBracketOpen] = useState(false);
+  const [rouletteOpen, setRouletteOpen] = useState(false);
+  const [excludedStops, setExcludedStops] = useState<Record<string, boolean>>({});
   const [inspectPizza, setInspectPizza] = useState<Pizza | null>(null);
 
   const visibleByTier = useMemo(() => {
@@ -107,6 +110,10 @@ export function MatchesView({
 
   const filteredTotal = TIERS.reduce((n, t) => n + filteredByTier[t].length, 0);
   const bracketCandidates = useMemo(() => allShortlist.map((r) => r.pizza), [allShortlist]);
+  const rouletteCandidates = useMemo(() => {
+    const todo = allShortlist.filter((r) => !eaten[r.pizza.id]?.eaten).map((r) => r.pizza);
+    return todo.length >= 2 ? todo : bracketCandidates;
+  }, [allShortlist, eaten, bracketCandidates]);
   const crawlZones = useMemo(() => buildCrawlZones(allShortlist), [allShortlist]);
 
   const tierLabels = partner ? TIER_LABEL : SOLO_TIER_LABEL;
@@ -171,6 +178,17 @@ export function MatchesView({
         ))}
       </div>
 
+      {rouletteCandidates.length >= 2 && (
+        <button type="button" className="hangry-btn" onClick={() => setRouletteOpen(true)}>
+          <span className="hangry-emoji" aria-hidden="true">🎰🤌</span>
+          <span className="hangry-text">
+            <strong>We&apos;re starving, pick one!</strong>
+            <small>Spin {rouletteCandidates.length} shortlisted ovens</small>
+          </span>
+          <span className="hangry-go" aria-hidden="true">Spin →</span>
+        </button>
+      )}
+
       {mode === "map" && (
         <Suspense fallback={<div className="page-loading">Loading Napoli map...</div>}>
           <NapoliMapView
@@ -188,42 +206,85 @@ export function MatchesView({
           {crawlZones.length === 0 ? (
             <p className="empty">Swipe yes on a few Margheritas to generate walkable Naples pizza crawls.</p>
           ) : (
-            crawlZones.map((zone) => (
-              <article key={zone.id} className="crawl-card">
-                <div className="crawl-head">
-                  <div>
-                    <h3 className="crawl-title">{zone.name}</h3>
-                    <p className="crawl-sub">{zone.subtitle}</p>
+            crawlZones.map((zone) => {
+              const activeRows = zone.rows.filter((r) => !excludedStops[zone.id + ":" + r.pizza.id]);
+              const walk = estimateCrawlWalk(activeRows);
+              const activeRouteUrl = buildWalkingRouteUrl(activeRows);
+              return (
+                <article key={zone.id} className="crawl-card">
+                  <div className="crawl-head">
+                    <div>
+                      <h3 className="crawl-title">{zone.name}</h3>
+                      <p className="crawl-sub">{zone.subtitle}</p>
+                    </div>
+                    <div className="crawl-stats">
+                      <span className="crawl-count">
+                        {activeRows.length}/{zone.rows.length} {zone.rows.length === 1 ? "stop" : "stops"}
+                      </span>
+                      {zone.avgGoogle !== null && <span className="crawl-avg">★ {zone.avgGoogle.toFixed(1)} avg</span>}
+                    </div>
                   </div>
-                  <div className="crawl-stats">
-                    <span className="crawl-count">
-                      {zone.rows.length} {zone.rows.length === 1 ? "stop" : "stops"}
-                    </span>
-                    {zone.avgGoogle !== null && <span className="crawl-avg">★ {zone.avgGoogle.toFixed(1)} avg</span>}
+                  {activeRows.length > 0 && (
+                    <div className="crawl-telemetry" aria-label="Crawl walking and survival stats">
+                      {activeRows.length > 1 && (
+                        <span className="crawl-tele-chip">
+                          🚶 {walk.distanceKm} km · ~{walk.walkMinutes} min
+                        </span>
+                      )}
+                      <span className="crawl-tele-chip">☕ {walk.espressos} {walk.espressos === 1 ? "espresso" : "espressos"}</span>
+                      <span className="crawl-tele-chip">👖 {walk.waistband}</span>
+                    </div>
+                  )}
+                  <div className="crawl-stops">
+                    {zone.rows.map((row, idx) => {
+                      const stopKey = zone.id + ":" + row.pizza.id;
+                      const isIncluded = !excludedStops[stopKey];
+                      const gRating = intelFor(row.pizza.id)?.google?.rating;
+                      return (
+                        <div key={row.pizza.id} className={"crawl-stop-wrap" + (isIncluded ? "" : " is-off")}>
+                          <button
+                            type="button"
+                            className={"crawl-stop-check" + (isIncluded ? " on" : "")}
+                            aria-pressed={isIncluded}
+                            aria-label={(isIncluded ? "Exclude " : "Include ") + row.pizza.pizzeria + " from route"}
+                            onClick={() =>
+                              setExcludedStops((prev) => ({ ...prev, [stopKey]: !prev[stopKey] }))
+                            }
+                          >
+                            {isIncluded ? "✓" : "+"}
+                          </button>
+                          <button
+                            type="button"
+                            className="crawl-stop-pill"
+                            onClick={() => setInspectPizza(row.pizza)}
+                          >
+                            <span className="crawl-num">{idx + 1}</span>
+                            <span className="crawl-stop-name">{row.pizza.pizzeria}</span>
+                            {gRating && <span className="crawl-stop-score">★ {gRating.toFixed(1)}</span>}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
-                </div>
-                <div className="crawl-stops">
-                  {zone.rows.map((row, idx) => {
-                    const gRating = intelFor(row.pizza.id)?.google?.rating;
-                    return (
-                      <button
-                        key={row.pizza.id}
-                        type="button"
-                        className="crawl-stop-pill"
-                        onClick={() => setInspectPizza(row.pizza)}
-                      >
-                        <span className="crawl-num">{idx + 1}</span>
-                        <span className="crawl-stop-name">{row.pizza.pizzeria}</span>
-                        {gRating && <span className="crawl-stop-score">★ {gRating.toFixed(1)}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-                <a className="btn primary crawl-route-btn" href={zone.routeUrl} target="_blank" rel="noreferrer">
-                  {zone.rows.length > 1 ? "Open walking route in Google Maps ↗" : "Open stop in Google Maps ↗"}
-                </a>
-              </article>
-            ))
+                  <a
+                    className={"btn primary crawl-route-btn" + (activeRows.length === 0 ? " disabled-link" : "")}
+                    href={activeRouteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-disabled={activeRows.length === 0}
+                    onClick={(e) => {
+                      if (activeRows.length === 0) e.preventDefault();
+                    }}
+                  >
+                    {activeRows.length === 0
+                      ? "Select at least one stop"
+                      : activeRows.length > 1
+                        ? "Open " + activeRows.length + "-stop walking route in Google Maps ↗"
+                        : "Open stop in Google Maps ↗"}
+                  </a>
+                </article>
+              );
+            })
           )}
         </div>
       )}
@@ -378,6 +439,18 @@ export function MatchesView({
               candidates={bracketCandidates}
               initialBlind={blind}
               onClose={() => setBracketOpen(false)}
+            />
+          </Suspense>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {rouletteOpen && (
+          <Suspense fallback={null}>
+            <RouletteSheet
+              key="roulette-sheet"
+              candidates={rouletteCandidates}
+              onClose={() => setRouletteOpen(false)}
             />
           </Suspense>
         )}

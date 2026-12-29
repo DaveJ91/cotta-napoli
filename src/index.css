@@ -2483,3 +2483,502 @@ details.details-card > summary + * { margin-top: 12px; }
     animation: none;
   }
 }
+
+/* ---------- V7: Deep Taste Lab Visualizations (Radar, Hype Gauge, Histogram, Sparkline, Shame, Passport) ---------- */
+.radar-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.radar-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.radar-leg-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.radar-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.radar-dot.me { background: var(--accent-tomato); }
+.radar-dot.partner { background: var(--accent-basil); }
+.radar-wrap { display: flex; justify-content: center; margin: 2px 0 -4px; }
+.radar-svg { width: 100%; max-width: 320px; height: auto; overflow: visible; }
+.radar-grid-ring { fill: none; stroke: var(--hairline-dark); stroke-width: 1.2; }
+.radar-spoke { stroke: var(--hairline-dark); stroke-width: 1; }
+.radar-poly-me {
+  fill: rgba(169, 58, 40, 0.22);
+  stroke: var(--accent-tomato);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.radar-poly-partner {
+  fill: rgba(47, 104, 64, 0.18);
+  stroke: var(--accent-basil);
+  stroke-width: 2.2;
+  stroke-dasharray: 5 3;
+  stroke-linejoin: round;
+}
+.radar-vertex { fill: var(--accent-tomato); stroke: var(--surface-elevated); stroke-width: 1.8; }
+.radar-axis-label {
+  fill: var(--text-primary);
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.radar-axis-score {
+  fill: var(--text-secondary);
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .radar-grid-ring,
+[data-theme="dark"] .radar-spoke { stroke: rgba(255, 242, 228, 0.14); }
+[data-theme="dark"] .radar-poly-me { fill: rgba(224, 99, 77, 0.28); }
+[data-theme="dark"] .radar-poly-partner { fill: rgba(77, 158, 102, 0.24); }
+
+/* Hype vs. Crust Lab */
+.hype-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.hype-gauge {
+  position: relative;
+  width: 98px;
+  height: 98px;
+  flex: none;
+}
+.hype-ring-svg { width: 98px; height: 98px; transform: rotate(-90deg); }
+.hype-ring-track { fill: none; stroke: var(--well); stroke-width: 7.5; }
+.hype-ring-fill {
+  fill: none;
+  stroke: var(--accent-tomato);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+}
+.hype-gauge-val {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.hype-gauge-val strong {
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 23px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.hype-gauge-val span {
+  font-size: 8.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+.hype-verdict {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+.hype-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.hype-meters { display: flex; flex-direction: column; gap: 4px; }
+
+/* Dwell Histogram & Rolling Yes-Rate Sparkline */
+.histo-chart {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  align-items: end;
+  padding: 8px 10px 6px;
+  border-radius: var(--r-input);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+}
+.histo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.histo-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  min-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.histo-col.peak .histo-count { color: var(--accent-tomato-deep); }
+.histo-track {
+  width: 100%;
+  max-width: 34px;
+  height: 72px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.histo-bar {
+  width: 100%;
+  border-radius: 8px 8px 4px 4px;
+  background: var(--pass);
+  opacity: 0.62;
+}
+.histo-col.peak .histo-bar {
+  background: linear-gradient(180deg, var(--accent-tomato) 0%, var(--accent-tomato-deep) 100%);
+  opacity: 1;
+}
+.histo-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.spark-box {
+  padding: 10px 10px 8px;
+  border-radius: var(--r-input);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+}
+.spark-svg { width: 100%; height: 76px; display: block; }
+.spark-midline { stroke: var(--hairline-dark); stroke-dasharray: 4 4; stroke-width: 1; }
+.spark-area { fill: rgba(169, 58, 40, 0.14); }
+.spark-line {
+  fill: none;
+  stroke: var(--accent-tomato);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-theme="dark"] .spark-midline { stroke: rgba(255, 242, 228, 0.15); }
+[data-theme="dark"] .spark-area { fill: rgba(224, 99, 77, 0.2); }
+.drift-pills {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.drift-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--neu-raised-sm);
+  color: var(--text-primary);
+}
+
+/* Crime Scene (Legends Cold-Sliced) & Sleeper Crushes */
+.shame-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shame-row {
+  display: flex;
+  gap: 11px;
+  padding: 10px;
+  border-radius: var(--r-row);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+}
+.shame-thumb {
+  width: 58px;
+  height: 58px;
+  border-radius: 13px;
+  object-fit: cover;
+  flex: none;
+}
+.shame-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.shame-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.shame-top strong {
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.2;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shame-stamp {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1.5px solid var(--accent-tomato);
+  color: var(--accent-tomato-deep);
+  background: var(--surface-elevated);
+  white-space: nowrap;
+}
+.shame-meta { font-size: 12px; font-weight: 600; color: var(--accent-gold); }
+.rescue-btn {
+  align-self: flex-start;
+  margin-top: 2px;
+  border: 0;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-convex);
+  box-shadow: var(--neu-raised-sm);
+  color: var(--accent-basil-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sleeper-section { margin-top: 12px; }
+.sleeper-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sleeper-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  min-width: 0;
+}
+.sleeper-tile img { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; flex: none; }
+.sleeper-info { min-width: 0; display: flex; flex-direction: column; }
+.sleeper-info strong {
+  font-size: 12.5px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sleeper-info span {
+  font-size: 11px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Naples District Affinity */
+.soul-banner {
+  padding: 12px 14px;
+  border-radius: var(--r-row);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  margin: 6px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.soul-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--accent-basil-deep);
+}
+.soul-banner strong { font-family: var(--serif); font-size: 20px; color: var(--text-primary); }
+.soul-banner p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+.district-bars { display: flex; flex-direction: column; gap: 4px; }
+
+/* Napoli Pizza Passport */
+.passport-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.passport-seal-count {
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.passport-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 6px;
+}
+.passport-stamp {
+  padding: 10px 10px;
+  border-radius: 14px;
+  border: 2px dashed rgba(169, 58, 40, 0.45);
+  background: var(--well);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+.passport-stamp.tilt-l { transform: rotate(-1.5deg); }
+.passport-stamp.tilt-r { transform: rotate(1.5deg); }
+.passport-stamp-top {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: var(--accent-tomato-deep);
+}
+.passport-stamp-name {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+.passport-stamp-meta { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.reality-verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.reality-pill {
+  flex: 1 1 140px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.reality-pill span { font-size: 11px; font-weight: 700; color: var(--accent-tomato-deep); }
+.reality-pill.love span { color: var(--accent-basil-deep); }
+.reality-pill strong { font-size: 13px; color: var(--text-primary); }
+
+/* Hangry Emergency Picker Button & Roulette Sheet */
+.hangry-btn {
+  width: 100%;
+  border: 0;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: var(--r-row);
+  background: var(--surface-convex);
+  box-shadow: var(--neu-raised-sm);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+}
+.hangry-emoji { font-size: 22px; line-height: 1; flex: none; }
+.hangry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hangry-text strong { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.hangry-text small { font-size: 12px; color: var(--text-secondary); }
+.hangry-go {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(145deg, #BE4834 0%, #983222 100%);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.roulette-sheet { display: flex; flex-direction: column; gap: 10px; }
+.roulette-stage {
+  border-radius: 22px;
+  padding: 8px;
+  background: var(--well);
+  box-shadow: var(--neu-inset);
+  overflow: hidden;
+}
+.roulette-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.roulette-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.roulette-sfx-badge {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: var(--accent-tomato);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35);
+}
+.roulette-info { text-align: center; }
+.roulette-info h3 { font-size: 24px; line-height: 1.15; }
+.roulette-info p { margin: 3px 0 0; font-size: 13px; color: var(--text-secondary); }
+.roulette-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.roulette-actions .btn.primary {
+  width: 100%;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.roulette-sub-actions { display: flex; gap: 8px; }
+.roulette-sub-actions .btn { flex: 1; }
+.disabled-link { opacity: 0.5; pointer-events: none; }
+
+/* Crawls 2.0: Telemetry Chips & Interactive Stop Toggles */
+.crawl-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.crawl-tele-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  color: var(--text-primary);
+}
+.crawl-stop-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.crawl-stop-wrap.is-off { opacity: 0.48; }
+.crawl-stop-check {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow: var(--neu-inset-sm);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.crawl-stop-check.on {
+  background: var(--accent-basil);
+  color: var(--on-accent);
+  box-shadow: var(--neu-raised-sm);
+}
+
+@media (max-width: 390px) {
+  .sleeper-grid { grid-template-columns: 1fr; }
+}
