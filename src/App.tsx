@@ -295,9 +295,14 @@ export default function App() {
   const dragProgress = useMotionValue(0);
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
-  const passScale = useTransform(dragX, [-130, -24, 0], [1.16, 1.03, 1]);
-  const eatScale = useTransform(dragX, [0, 24, 130], [1, 1.03, 1.18]);
-  const mustScale = useTransform(dragY, [-120, -24, 0], [1.2, 1.04, 1]);
+  const passScale = useTransform(dragX, [-130, -24, 0], [1.18, 1.04, 1]);
+  const eatScale = useTransform(dragX, [0, 24, 130], [1, 1.04, 1.2]);
+  const mustScale = useTransform(dragY, [-120, -24, 0], [1.22, 1.05, 1]);
+  const passGestureScale = useTransform(dragX, [-130, -18, 0], [1.35, 1.08, 0.92]);
+  const eatGestureScale = useTransform(dragX, [0, 18, 130], [0.95, 1.12, 1.4]);
+  const mustGestureScale = useTransform(dragY, [-120, -18, 0], [1.4, 1.12, 0.94]);
+  const eatGestureRotate = useTransform(dragX, [0, 130], [0, -16]);
+  const passGestureRotate = useTransform(dragX, [-130, 0], [14, 0]);
 
   const upcomingPhotos = deck
     .slice(1, 4)
@@ -952,11 +957,19 @@ export default function App() {
                     className="act act-pass"
                     type="button"
                     style={{ scale: passScale }}
-                    whileTap={{ scale: 0.9 }}
+                    whileHover={{ scale: 1.06, rotate: -6 }}
+                    whileTap={{ scale: 0.88, rotate: -12 }}
                     onClick={() => press("left")}
                     aria-label="Cold Slice, pass"
                   >
                     <XIcon />
+                    <motion.span
+                      className="act-gesture-chip act-gesture-pass"
+                      style={{ scale: passGestureScale, rotate: passGestureRotate }}
+                      aria-hidden="true"
+                    >
+                      🤚
+                    </motion.span>
                   </motion.button>
                   <span className="act-label">Pass</span>
                 </div>
@@ -965,12 +978,20 @@ export default function App() {
                     className="act act-must"
                     type="button"
                     style={{ scale: mustScale }}
-                    whileTap={{ scale: 0.9 }}
+                    whileHover={{ scale: 1.08, y: -2 }}
+                    whileTap={{ scale: 0.88, rotate: 10 }}
                     onClick={() => press("up")}
                     aria-disabled={mustEats >= MUST_EAT_LIMIT}
                     aria-label="Must Eat, 485 degrees"
                   >
                     <StarIcon />
+                    <motion.span
+                      className="act-gesture-chip act-gesture-must"
+                      style={{ scale: mustGestureScale }}
+                      aria-hidden="true"
+                    >
+                      🔥
+                    </motion.span>
                   </motion.button>
                   <span className="act-label act-label-must">Must eat</span>
                 </div>
@@ -979,11 +1000,19 @@ export default function App() {
                     className="act act-eat"
                     type="button"
                     style={{ scale: eatScale }}
-                    whileTap={{ scale: 0.9 }}
+                    whileHover={{ scale: 1.08, rotate: 6 }}
+                    whileTap={{ scale: 0.88, rotate: -10 }}
                     onClick={() => press("right")}
                     aria-label="Would Fold, eat it"
                   >
                     <HeartIcon />
+                    <motion.span
+                      className="act-gesture-chip act-gesture-eat"
+                      style={{ scale: eatGestureScale, rotate: eatGestureRotate }}
+                      aria-hidden="true"
+                    >
+                      🤌
+                    </motion.span>
                   </motion.button>
                   <span className="act-label">Eat it</span>
                 </div>
