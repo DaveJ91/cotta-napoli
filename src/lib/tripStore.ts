@@ -30,19 +30,18 @@ interface FirestoreTripLog {
 
 export function useTripLogStore(uid: string | null) {
   const storageKey = uid ? "cotta.user." + uid + ".eaten.v1" : "cotta.local.eaten.v1";
-  const [eaten, setEaten] = useState<EatenMap>(() => readLocalEaten(storageKey));
-  const eatenRef = useRef(eaten);
+  const [byKey, setByKey] = useState<Record<string, EatenMap>>({});
+  const eaten = useMemo(() => byKey[storageKey] ?? readLocalEaten(storageKey), [byKey, storageKey]);
+  const eatenRef = useRef<EatenMap>(eaten);
 
   useEffect(() => {
-    const next = readLocalEaten(storageKey);
-    eatenRef.current = next;
-    setEaten(next);
-  }, [storageKey]);
+    eatenRef.current = eaten;
+  }, [eaten]);
 
   const commitLocal = useCallback(
     (next: EatenMap) => {
       eatenRef.current = next;
-      setEaten(next);
+      setByKey((prev) => ({ ...prev, [storageKey]: next }));
       writeLocalEaten(storageKey, next);
     },
     [storageKey],
@@ -70,7 +69,7 @@ export function useTripLogStore(uid: string | null) {
         commitLocal(merged);
       },
       () => {
-        /* stay on local cache if offline or rules not deployed */
+        /* stay on local cache if offline */
       },
     );
     return () => unsub();

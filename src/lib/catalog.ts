@@ -9,7 +9,7 @@ import {
   type Pizza,
 } from "../data/pizzas";
 import { DEFAULT_QUIPS, type QuipBank } from "../data/quips";
-import { isSupabaseConfigured, supabase } from "./supabase";
+import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
 
 const LS_CATALOG_PIZZAS = "cotta.catalog.pizzas.v2";
 const LS_CATALOG_QUIPS = "cotta.catalog.quips.v1";
@@ -164,12 +164,13 @@ export function useCottaCatalog() {
   });
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isSupabaseConfigured) return;
     let active = true;
-    const sb = supabase;
 
     const load = async () => {
       try {
+        const sb = await getSupabaseClient();
+        if (!sb || !active) return;
         const [cardsRes, quipsRes] = await Promise.all([
           sb.from("v_pizza_cards").select("*").order("sort_order", { ascending: true }),
           sb.from("quips").select("category, body, sort_order").eq("active", true).order("sort_order", { ascending: true }),
