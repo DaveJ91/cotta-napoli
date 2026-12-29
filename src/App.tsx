@@ -88,7 +88,7 @@ function GoogleMarkSmall() {
 export default function App() {
   const { user, busy: authBusy, error: authError, clearError, signInWithGoogle, signOut } = useAuth();
   const [storedRoomId, setStoredRoomId] = useLocalState<string | null>("cotta.room.v1", null);
-  const [urlRoomOnMount] = useState<string | null>(() => readRoomFromUrl());
+  const [urlRoomOnMount, setUrlRoomOnMount] = useState<string | null>(() => readRoomFromUrl());
   const roomId = urlRoomOnMount ?? storedRoomId;
   const activeRoomId = user ? roomId : null;
 
@@ -351,6 +351,7 @@ export default function App() {
       const livePacing = likePacing(liveList, ts);
       if (decision !== "left" && livePacing.locked) {
         setNow(ts);
+        setToast(null);
         setLockOpen(true);
         cardRef.current?.nudge(decision);
         buzz(8);
@@ -512,6 +513,7 @@ export default function App() {
       if (!current) return;
       if (decision !== "left" && likesLocked) {
         setNow(Date.now());
+        setToast(null);
         setLockOpen(true);
         cardRef.current?.nudge(decision);
         buzz(8);
@@ -660,9 +662,17 @@ export default function App() {
 
   const handleLeaveRoom = async () => {
     await leaveMember();
+    setUrlRoomOnMount(null);
     setStoredRoomId(null);
     writeRoomToUrl(null);
     showNotice("Back in Solo mode.");
+  };
+
+  const handleDismissInvite = () => {
+    setUrlRoomOnMount(null);
+    setStoredRoomId(null);
+    writeRoomToUrl(null);
+    showNotice("Room invite dismissed.");
   };
 
   const handleCopyInvite = async () => {
@@ -820,7 +830,10 @@ export default function App() {
               <button
                 type="button"
                 className={"filter-toggle" + (filtersOpen || activeFilter !== "all" ? " on" : "")}
-                onClick={() => setFiltersOpen((o) => !o)}
+                onClick={(e) => {
+                  if (e.detail > 0) e.currentTarget.blur();
+                  setFiltersOpen((o) => !o);
+                }}
                 aria-expanded={filtersOpen}
                 aria-label="Filter and shuffle deck"
                 title="Filter and shuffle deck"
@@ -927,6 +940,7 @@ export default function App() {
                           onInspect={i === 0 ? () => setInspectOpen(true) : undefined}
                           onLikeBlocked={() => {
                             setNow(Date.now());
+                            setToast(null);
                             setLockOpen(true);
                             buzz(8);
                           }}
@@ -1051,6 +1065,7 @@ export default function App() {
               dark={dark}
               unmatched={unmatched}
               eaten={eaten}
+              onGoSwipe={() => setTab("deck")}
               onOpenRoom={() => setAccountOpen(true)}
               onToggleEaten={toggleEaten}
               onUpdateEaten={updateEaten}
@@ -1086,6 +1101,7 @@ export default function App() {
               telemetry={telemetryMap}
               lapsDone={lapState.loops}
               onReset={resetMine}
+              onGoSwipe={() => setTab("deck")}
               onOpenRoom={() => setAccountOpen(true)}
               onRescueLegend={(pizza) => {
                 const prev = get(swipes, actorId, pizza.id);
@@ -1129,6 +1145,7 @@ export default function App() {
             onCreateRoom={handleCreateRoom}
             onJoinRoom={handleJoinRoom}
             onLeaveRoom={handleLeaveRoom}
+            onDismissInvite={handleDismissInvite}
             onCopyInvite={handleCopyInvite}
             onClose={() => setAccountOpen(false)}
           />

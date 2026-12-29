@@ -87,8 +87,8 @@ export function LikeLockSheet({ remainingMs, onClose }: { remainingMs: number; o
         <p className="gold-kicker">Daily like limit</p>
         <h2>Out of likes for now.</h2>
         <p>Your dough needs 12 hours to cold-ferment.</p>
-        <div className="lock-timer" role="timer" aria-live="off">
-          <span className="lock-timer-label">Next like in</span>
+        <div className="lock-timer" role="timer" aria-live="off" aria-label={"Next like in " + fmtCountdown(remainingMs)}>
+          <span className="lock-timer-label">Next like in{" "}</span>
           <span className="lock-timer-value">{fmtCountdown(remainingMs)}</span>
         </div>
         <p className="lock-gold">Nice try. Even €0.00/mo can't rush a 12-hour cold ferment.</p>

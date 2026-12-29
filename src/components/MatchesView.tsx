@@ -52,6 +52,7 @@ export function MatchesView({
   onUnmatch,
   onToggleEaten,
   onUpdateEaten,
+  onGoSwipe,
   onOpenRoom,
 }: {
   pizzas: Pizza[];
@@ -68,6 +69,7 @@ export function MatchesView({
   onUnmatch: (id: string) => void;
   onToggleEaten: (id: string) => void;
   onUpdateEaten: (id: string, patch: { rating?: number; note?: string }) => void;
+  onGoSwipe: () => void;
   onOpenRoom: () => void;
 }) {
   const [mode, setMode] = useState<MatchesMode>("list");
@@ -204,7 +206,12 @@ export function MatchesView({
       {mode === "crawls" && (
         <div className="crawl-list">
           {crawlZones.length === 0 ? (
-            <p className="empty">Swipe yes on a few Margheritas to generate walkable Naples pizza crawls.</p>
+            <div className="empty-cta">
+              <p className="empty">Swipe yes on a few Margheritas to generate walkable Naples pizza crawls.</p>
+              <button type="button" className="btn primary" onClick={onGoSwipe}>
+                Start swiping →
+              </button>
+            </div>
           ) : (
             crawlZones.map((zone) => {
               const activeRows = zone.rows.filter((r) => !excludedStops[zone.id + ":" + r.pizza.id]);
@@ -313,7 +320,14 @@ export function MatchesView({
             </div>
           )}
 
-          {total === 0 && <p className="empty">No yeses yet. Go swipe some Margheritas.</p>}
+          {total === 0 && (
+            <div className="empty-cta">
+              <p className="empty">No yeses yet. Go swipe some Margheritas.</p>
+              <button type="button" className="btn primary" onClick={onGoSwipe}>
+                Start swiping →
+              </button>
+            </div>
+          )}
           {total > 0 && filteredTotal === 0 && (
             <p className="empty">
               {filter === "eaten"

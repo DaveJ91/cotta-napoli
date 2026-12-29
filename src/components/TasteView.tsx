@@ -115,6 +115,7 @@ export function TasteView({
   telemetry,
   lapsDone,
   onReset,
+  onGoSwipe,
   onOpenRoom,
   onRescueLegend,
   onNotify,
@@ -133,6 +134,7 @@ export function TasteView({
   telemetry: TelemetryMap;
   lapsDone: number;
   onReset: () => Promise<void>;
+  onGoSwipe: () => void;
   onOpenRoom: () => void;
   onRescueLegend: (pizza: Pizza) => void;
   onNotify: (text: string) => void;
@@ -206,7 +208,12 @@ export function TasteView({
               : "Your local session analytics, saved in this browser."}
           </p>
         </div>
-        <button type="button" className="btn share-card-btn" disabled={busyCard} onClick={() => void handleShareCard()}>
+        <button
+          type="button"
+          className="btn share-card-btn"
+          disabled={busyCard || a.count === 0}
+          onClick={() => void handleShareCard()}
+        >
           {busyCard ? "Baking..." : "Share card"}
         </button>
       </div>
@@ -214,11 +221,37 @@ export function TasteView({
       <div className="analytics-stack">
         <ArchetypeCard archetype={archetype} swipeCount={a.count} />
 
+        {a.count === 0 ? (
+          <>
+            <div className="analytics-card empty-cta">
+              <h3 className="section-title">Your Taste Lab is warming up</h3>
+              <p className="card-note">
+                Swipe a few Naples Margheritas to unlock your 6-axis Crust DNA radar, Hype-Proof score, Hangry Drift
+                curve, Crime Scene legends, and neighbourhood soul match.
+              </p>
+              <button type="button" className="btn primary" onClick={onGoSwipe}>
+                Start swiping →
+              </button>
+            </div>
+            <div className="analytics-card room-cta-card">
+              <h3 className="section-title">Compare taste with a partner</h3>
+              <p className="card-note">
+                {roomId && signedIn
+                  ? "Your Trip Room " + roomId + " is ready. Share the invite link to compare radar charts, compatibility scores, and crust betrayal roasts."
+                  : "Start a private Trip Room to swipe the same Naples deck with a partner or friend and see your pizza compatibility."}
+              </p>
+              <button type="button" className="btn primary" onClick={onOpenRoom}>
+                {roomId && signedIn ? "Share Room " + roomId : signedIn ? "Create a Trip Room" : "Sign in & create a Trip Room"}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
         <div className="stat-grid" aria-label="Summary">
           <div className="stat-tile">
             <span className="stat-num">
               {a.avgDwell === null ? "-" : (a.avgDwell / 1000).toFixed(1)}
-              <small>s</small>
+              {a.avgDwell !== null && <small>s</small>}
             </span>
             <span className="stat-label">Average look</span>
           </div>
@@ -702,6 +735,8 @@ export function TasteView({
             )}
           </div>
         </div>
+          </>
+        )}
       </div>
     </section>
   );
