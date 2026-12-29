@@ -1,0 +1,1 @@
+import{m as e}from"./firebase-auth-De4fEMrH.js";e(`firebase`,`13.5.1`,`app`);
