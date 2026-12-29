@@ -59,16 +59,18 @@ export function roomShareUrl(roomId: string): string {
   return url.toString();
 }
 
+const EMPTY_MEMBERS: RoomMember[] = [];
+
 export function useTripRoom(roomId: string | null, user: CottaUser | null) {
-  const [members, setMembers] = useState<RoomMember[]>([]);
-  const [roomName, setRoomName] = useState<string | null>(null);
+  const roomKey = roomId && user ? roomId + ":" + user.uid : null;
+  const [state, setState] = useState<{
+    key: string | null;
+    members: RoomMember[];
+    roomName: string | null;
+  }>({ key: null, members: EMPTY_MEMBERS, roomName: null });
 
   useEffect(() => {
-    if (!roomId || !user) {
-      setMembers([]);
-      setRoomName(null);
-      return;
-    }
+    if (!roomId || !user || !roomKey) return;
 
     let active = true;
     const roomRef = doc(db, "cotta_rooms", roomId);
@@ -79,18 +81,25 @@ export function useTripRoom(roomId: string | null, user: CottaUser | null) {
       try {
         const snap = await getDoc(roomRef);
         if (!active) return;
+        let resolvedName: string;
         if (snap.exists()) {
           const data = snap.data() as { name?: string };
-          setRoomName(typeof data.name === "string" ? data.name : "Naples Trip");
+          resolvedName = typeof data.name === "string" ? data.name : "Naples Trip";
         } else {
-          const name = user.firstName + "'s Pizza Room";
+          resolvedName = user.firstName + "'s Pizza Room";
           await setDoc(roomRef, {
             id: roomId,
-            name,
+            name: resolvedName,
             createdBy: user.uid,
             createdAt: Date.now(),
           });
-          if (active) setRoomName(name);
+        }
+        if (active) {
+          setState((prev) => ({
+            key: roomKey,
+            members: prev.key === roomKey ? prev.members : EMPTY_MEMBERS,
+            roomName: resolvedName,
+          }));
         }
         await setDoc(memberRef, {
           uid: user.uid,
@@ -99,7 +108,7 @@ export function useTripRoom(roomId: string | null, user: CottaUser | null) {
           joinedAt: Date.now(),
         });
       } catch {
-        /* offline or rules not deployed yet: local swipes still work */
+        /* offline or rules unavailable: local swipes still work */
       }
     };
 
@@ -122,7 +131,11 @@ export function useTripRoom(roomId: string | null, user: CottaUser | null) {
           }
         });
         list.sort((a, b) => a.joinedAt - b.joinedAt);
-        setMembers(list);
+        setState((prev) => ({
+          key: roomKey,
+          members: list,
+          roomName: prev.key === roomKey ? prev.roomName : null,
+        }));
       },
       () => {
         /* ignore offline snapshot error */
@@ -133,7 +146,7 @@ export function useTripRoom(roomId: string | null, user: CottaUser | null) {
       active = false;
       unsub();
     };
-  }, [roomId, user]);
+  }, [roomId, user, roomKey]);
 
   const leaveMember = useCallback(async () => {
     if (!roomId || !user) return;
@@ -143,6 +156,9 @@ export function useTripRoom(roomId: string | null, user: CottaUser | null) {
       /* ignore */
     }
   }, [roomId, user]);
+
+  const members = state.key === roomKey ? state.members : EMPTY_MEMBERS;
+  const roomName = state.key === roomKey ? state.roomName : null;
 
   return { members, roomName, leaveMember };
 }

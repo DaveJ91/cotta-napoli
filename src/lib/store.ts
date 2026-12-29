@@ -27,6 +27,7 @@ export type SwipeMap = Record<string, Swipe>;
 export type SyncState = "connecting" | "live" | "offline" | "local";
 
 const PRESERVED_PREF_KEYS = new Set(["cotta.theme"]);
+const EMPTY_SWIPES: SwipeMap = {};
 
 export function clearCottaStorage(prefix = "cotta.") {
   try {
@@ -88,11 +89,23 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
   const lsPendingKey = "cotta." + scopeKey + ".pending.v1";
   const isCloud = Boolean(uid);
 
-  const [remote, setRemote] = useState<SwipeMap>({});
-  const [local, setLocal] = useState<SwipeMap>(() => readJson<SwipeMap>(lsSwipesKey, {}));
-  const [pending, setPending] = useState<Pending>(() => readJson<Pending>(lsPendingKey, {}));
-  const [sync, setSync] = useState<SyncState>(isCloud ? "connecting" : "local");
-  const [fromCache, setFromCache] = useState(true);
+  const [remoteByScope, setRemoteByScope] = useState<Record<string, SwipeMap>>({});
+  const [localByScope, setLocalByScope] = useState<Record<string, SwipeMap>>({});
+  const [pendingByScope, setPendingByScope] = useState<Record<string, Pending>>({});
+  const [syncByScope, setSyncByScope] = useState<Record<string, SyncState>>({});
+  const [fromCacheByScope, setFromCacheByScope] = useState<Record<string, boolean>>({});
+
+  const remote = remoteByScope[scopeKey] ?? EMPTY_SWIPES;
+  const local = useMemo(
+    () => localByScope[scopeKey] ?? readJson<SwipeMap>(lsSwipesKey, {}),
+    [localByScope, scopeKey, lsSwipesKey],
+  );
+  const pending = useMemo(
+    () => pendingByScope[scopeKey] ?? readJson<Pending>(lsPendingKey, {}),
+    [pendingByScope, scopeKey, lsPendingKey],
+  );
+  const sync: SyncState = syncByScope[scopeKey] ?? (isCloud ? "connecting" : "local");
+  const fromCache = fromCacheByScope[scopeKey] ?? true;
 
   const pendingRef = useRef(pending);
   const localRef = useRef(local);
@@ -100,17 +113,15 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
   const resettingRef = useRef(false);
   const inflightSets = useRef(new Set<Promise<unknown>>());
 
-  // Reload local cache when switching between signed-out, solo signed-in, or a trip room.
   useEffect(() => {
-    const nextLocal = readJson<SwipeMap>(lsSwipesKey, {});
-    const nextPending = readJson<Pending>(lsPendingKey, {});
-    localRef.current = nextLocal;
-    pendingRef.current = nextPending;
-    setLocal(nextLocal);
-    setPending(nextPending);
-    setRemote({});
-    setSync(isCloud ? "connecting" : "local");
-  }, [lsSwipesKey, lsPendingKey, isCloud]);
+    localRef.current = local;
+    pendingRef.current = pending;
+  }, [local, pending]);
+
+  const setSyncForScope = useCallback(
+    (next: SyncState) => setSyncByScope((prev) => ({ ...prev, [scopeKey]: next })),
+    [scopeKey],
+  );
 
   const col = useMemo(() => {
     if (!uid) return null;
@@ -126,19 +137,19 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
   const savePending = useCallback(
     (p: Pending) => {
       pendingRef.current = p;
-      setPending(p);
+      setPendingByScope((prev) => ({ ...prev, [scopeKey]: p }));
       writeJson(lsPendingKey, p);
     },
-    [lsPendingKey],
+    [scopeKey, lsPendingKey],
   );
 
   const saveLocal = useCallback(
     (m: SwipeMap) => {
       localRef.current = m;
-      setLocal(m);
+      setLocalByScope((prev) => ({ ...prev, [scopeKey]: m }));
       writeJson(lsSwipesKey, m);
     },
-    [lsSwipesKey],
+    [scopeKey, lsSwipesKey],
   );
 
   const writeRemoteSwipe = useCallback(
@@ -183,12 +194,14 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
 
   useEffect(() => {
     if (!col) return;
+    let active = true;
     let unsub: Unsubscribe | undefined;
     try {
       unsub = onSnapshot(
         col,
         { includeMetadataChanges: true },
         (snap) => {
+          if (!active) return;
           const m: SwipeMap = {};
           snap.forEach((d) => {
             const data = d.data();
@@ -197,12 +210,12 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
           if (resettingRef.current) {
             for (const [k, op] of Object.entries(pendingRef.current)) if (op === "delete") delete m[k];
             if (!snap.metadata.hasPendingWrites && Object.keys(m).length === 0) resettingRef.current = false;
-            setRemote(m);
+            setRemoteByScope((prev) => ({ ...prev, [scopeKey]: m }));
             return;
           }
-          setRemote(m);
-          setFromCache(snap.metadata.fromCache);
-          setSync(snap.metadata.fromCache && !navigator.onLine ? "offline" : "live");
+          setRemoteByScope((prev) => ({ ...prev, [scopeKey]: m }));
+          setFromCacheByScope((prev) => ({ ...prev, [scopeKey]: snap.metadata.fromCache }));
+          setSyncForScope(snap.metadata.fromCache && !navigator.onLine ? "offline" : "live");
           const merged: SwipeMap = { ...m };
           for (const [k, op] of Object.entries(pendingRef.current)) {
             if (op === "delete") delete merged[k];
@@ -211,18 +224,23 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
           saveLocal(merged);
           if (Object.keys(pendingRef.current).length) void flush();
         },
-        () => setSync("local"),
+        () => {
+          if (active) setSyncForScope("local");
+        },
       );
     } catch {
-      setSync("local");
+      queueMicrotask(() => {
+        if (active) setSyncForScope("local");
+      });
     }
     const onOnline = () => void flush();
     window.addEventListener("online", onOnline);
     return () => {
+      active = false;
       unsub?.();
       window.removeEventListener("online", onOnline);
     };
-  }, [col, flush, saveLocal]);
+  }, [col, scopeKey, flush, saveLocal, setSyncForScope]);
 
   const swipes = useMemo<SwipeMap>(() => {
     const merged: SwipeMap = { ...local, ...remote };
@@ -253,11 +271,11 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
           if (next[key] === "set") delete next[key];
           savePending(next);
         })
-        .catch(() => setSync("local"))
+        .catch(() => setSyncForScope("local"))
         .finally(() => inflightSets.current.delete(write));
       inflightSets.current.add(write);
     },
-    [col, remote, saveLocal, savePending, writeRemoteSwipe, deleteRemoteSwipe],
+    [col, remote, saveLocal, savePending, writeRemoteSwipe, deleteRemoteSwipe, setSyncForScope],
   );
 
   const removeSwipe = useCallback(
@@ -274,9 +292,9 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
           if (next[key] === "delete") delete next[key];
           savePending(next);
         })
-        .catch(() => setSync("local"));
+        .catch(() => setSyncForScope("local"));
     },
-    [col, saveLocal, savePending, deleteRemoteSwipe],
+    [col, saveLocal, savePending, deleteRemoteSwipe, setSyncForScope],
   );
 
   /** Deletes only the current user's swipes (never overwrites other room members' swipes). */
@@ -302,12 +320,13 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
         if (s.user !== actorId) remainingLocal[k] = s;
       }
       saveLocal(remainingLocal);
-      setRemote((prev) => {
+      setRemoteByScope((prev) => {
+        const cur = prev[scopeKey] ?? EMPTY_SWIPES;
         const next: SwipeMap = {};
-        for (const [k, s] of Object.entries(prev)) {
+        for (const [k, s] of Object.entries(cur)) {
           if (s.user !== actorId) next[k] = s;
         }
-        return next;
+        return { ...prev, [scopeKey]: next };
       });
 
       if (!col) {
@@ -347,7 +366,7 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
         resettingRef.current = false;
       }, 1200);
     },
-    [col, remote, saveLocal, savePending, deleteRemoteSwipe],
+    [col, scopeKey, remote, saveLocal, savePending, deleteRemoteSwipe],
   );
 
   const pendingCount = Object.keys(pending).length;
@@ -361,24 +380,19 @@ export function useSwipeStore({ uid, roomId }: SwipeStoreOptions) {
 }
 
 export function useLocalState<T>(key: string, initial: T): [T, (v: T | ((p: T) => T)) => void] {
-  const [v, setV] = useState<T>(() => readJson<T>(key, initial));
-  const prevKey = useRef(key);
-  useEffect(() => {
-    if (prevKey.current !== key) {
-      prevKey.current = key;
-      setV(readJson<T>(key, initial));
-    }
-  }, [key, initial]);
+  const [byKey, setByKey] = useState<Record<string, T>>({});
+  const value = useMemo<T>(() => (key in byKey ? byKey[key] : readJson<T>(key, initial)), [byKey, key, initial]);
 
   const set = useCallback(
     (nv: T | ((p: T) => T)) => {
-      setV((prev) => {
-        const next = typeof nv === "function" ? (nv as (p: T) => T)(prev) : nv;
+      setByKey((prev) => {
+        const current = key in prev ? prev[key] : readJson<T>(key, initial);
+        const next = typeof nv === "function" ? (nv as (p: T) => T)(current) : nv;
         writeJson(key, next);
-        return next;
+        return { ...prev, [key]: next };
       });
     },
-    [key],
+    [key, initial],
   );
-  return [v, set];
+  return [value, set];
 }

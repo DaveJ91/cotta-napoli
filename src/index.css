@@ -207,32 +207,6 @@ button:active { box-shadow: var(--neu-pressed); }
 }
 .tagline { display: none; }
 .top-controls { display: flex; flex-direction: row; align-items: center; gap: 8px; }
-.who {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 3px;
-  border-radius: var(--r-pill);
-  background: var(--well);
-  box-shadow: var(--neu-inset-sm);
-  flex-shrink: 0;
-}
-.who-btn {
-  border: 0;
-  background: transparent;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  flex: 0 0 auto;
-  position: relative;
-}
-.who-btn::before { content: ""; position: absolute; inset: -5px 0; }
-.who-btn.on { background: var(--surface-convex); box-shadow: var(--neu-raised-sm); color: var(--text-primary); }
-.guest-controls { display: flex; align-items: center; gap: 8px; }
 
 /* Blind switch */
 .blind {
@@ -336,19 +310,6 @@ button:active { box-shadow: var(--neu-pressed); }
 }
 .deck-progress span { display: block; height: 100%; background: var(--accent-tomato); transition: width 0.3s; border-radius: var(--r-pill); }
 .must-left { color: var(--accent-gold); white-space: nowrap; }
-.report-flag {
-  position: relative;
-  width: 36px; height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: var(--neu-raised-sm), var(--ring);
-  color: var(--text-secondary);
-  display: inline-flex; align-items: center; justify-content: center;
-  flex: none;
-  padding: 0;
-}
-.report-flag::before { content: ""; position: absolute; inset: -4px; }
 
 .deck { position: relative; flex: 1; min-height: 0; margin: 2px 0 12px; padding: 6px; }
 
@@ -807,17 +768,6 @@ details.details-card > summary + * { margin-top: 12px; }
 .credits { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
 
 .taste-footer { display: flex; flex-direction: column; gap: 10px; padding: 4px 4px 0; }
-.share-guest {
-  border: 0;
-  background: transparent;
-  color: var(--accent-tomato-deep);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 0;
-  min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .reset-box { margin: 0; }
 .reset-btn { width: 100%; color: var(--accent-tomato-deep); background: var(--surface); }
 .reset-btn:disabled { opacity: 0.45; }
@@ -878,57 +828,7 @@ details.details-card > summary + * { margin-top: 12px; }
 }
 .notice.breakup { z-index: 86; top: calc(10px + env(safe-area-inset-top)); }
 
-.overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  background: rgba(43, 35, 28, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 22px;
-}
-.match {
-  width: 100%;
-  max-width: 340px;
-  background: var(--surface);
-  border-radius: var(--r-card);
-  padding: 18px 20px 20px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  box-shadow: var(--neu-raised), var(--ring);
-  max-height: calc(100dvh - 48px);
-  overflow-y: auto;
-  animation: match-pop 420ms cubic-bezier(0.2, 0.9, 0.2, 1);
-}
-.match-photo {
-  width: 150px; height: 150px; border-radius: 50%; overflow: hidden;
-  padding: 6px; background: var(--surface);
-  box-shadow: var(--neu-raised), var(--ring);
-  margin-bottom: 4px;
-}
-.match-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.match h2 { font-size: 40px; color: var(--accent-tomato); font-style: italic; font-weight: 700; }
-.match-sub { margin: 0; font-family: var(--serif); font-style: italic; color: var(--text-secondary); }
-.match-place { margin: 4px 0 0; font-weight: 600; }
-.match-place span { font-weight: 500; color: var(--text-secondary); }
 .match-actions { display: flex; gap: 8px; margin-top: 10px; }
-.compat-readout {
-  margin: 6px 0 0;
-  padding: 8px 12px;
-  border-radius: var(--r-input);
-  background: var(--well);
-  box-shadow: var(--neu-inset-sm);
-  font-size: 13px;
-  line-height: 1.35;
-  color: var(--text-primary);
-}
-.opening { width: 100%; margin-top: 6px; }
-.opening-btn { width: 100%; }
-.opening-line { margin: 8px 0 0; font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--text-primary); }
 .match-links { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 4px; }
 .match-links .btn { width: 100%; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-primary); }
 .match-links .btn.primary { color: var(--on-accent); }
@@ -1005,7 +905,6 @@ details.details-card > summary + * { margin-top: 12px; }
 @media (max-width: 360px) {
   .card-title { font-size: 24px; }
   .deck-meta { gap: 6px; }
-  .who-btn { padding: 0 9px; }
 }
 @media (max-height: 740px) {
   .card-info { padding: 8px 14px 10px; gap: 5px; }
@@ -1021,15 +920,13 @@ details.details-card > summary + * { margin-top: 12px; }
   .card, .analytics-card, .stat-tile, .act, .btn, .row { box-shadow: var(--ring); border: 1px solid var(--text-secondary); }
 }
 
-/* Narrow phones: keep the deck-meta row (incl. report flag) inside 360px */
+/* Narrow phones: keep the deck-meta row inside 360px */
 @media (max-width: 380px) {
   .deck-tab { padding-left: 12px; padding-right: 12px; }
   .deck-meta { gap: 5px; }
   .gold-pill { padding: 0 10px; }
   .blind { padding: 0 10px 0 5px; min-width: 0; gap: 6px; }
 }
-
-.report-flag { margin-left: auto; }
 
 /* ---------- V3.1: daily like counter ---------- */
 .likes-left {
@@ -1711,11 +1608,6 @@ details.details-card > summary + * { margin-top: 12px; }
 .theme-toggle:hover { color: var(--text-primary); }
 .theme-toggle.on { color: var(--accent-gold); }
 @media (max-width: 440px) {
-  .guest-controls { gap: 6px; }
-  .guest-controls .gold-long { display: none; }
-  .guest-controls .gold-short { display: inline; }
-  .guest-controls .gold-pill { padding: 0 11px; }
-  .guest-controls .blind { padding: 0 10px 0 6px; gap: 6px; font-size: 12px; }
   .theme-toggle { width: 34px; height: 34px; }
 }
 
@@ -1962,8 +1854,8 @@ details.details-card > summary + * { margin-top: 12px; }
 }
 
 /* ---------- V6: Sliding layoutId pills, reaction particle bursts, oven thump ---------- */
-.tab, .who-btn, .mode-tab { position: relative; }
-.tab.on, .who-btn.on, .mode-tab.on {
+.tab, .mode-tab { position: relative; }
+.tab.on, .mode-tab.on {
   background: transparent;
   box-shadow: none;
 }
@@ -1976,7 +1868,6 @@ details.details-card > summary + * { margin-top: 12px; }
   gap: 5px;
 }
 .tab-pill-bg,
-.who-pill-bg,
 .mode-pill-bg {
   position: absolute;
   inset: 0;
@@ -2308,3 +2199,28 @@ details.details-card > summary + * { margin-top: 12px; }
 .room-cta-card .btn {
   align-self: flex-start;
 }
+
+/* ---------- Error Boundary Fallback ---------- */
+.error-boundary {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+}
+.error-boundary-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 28px 24px;
+  border-radius: var(--r-card);
+  background: var(--surface-card);
+  box-shadow: var(--neu-raised);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.error-boundary-card h1 { font-size: 28px; }
+.error-boundary-card p { margin: 0 0 4px; color: var(--text-secondary); font-size: 14px; }

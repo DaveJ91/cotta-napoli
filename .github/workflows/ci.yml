@@ -26,11 +26,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Lint (ESLint)
-        run: npx eslint .
+      - name: Lint (ESLint + Oxlint)
+        run: npx eslint . --max-warnings=0 && npm run lint
       - name: Typecheck (tsc -b)
-        # The root tsconfig is a solution file ("files": []), so plain
-        # "tsc --noEmit" checks nothing. "tsc -b" typechecks every referenced project.
         run: npx tsc -b --pretty false
       - name: Unit tests
         run: npm test

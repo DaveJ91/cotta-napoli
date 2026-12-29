@@ -149,7 +149,24 @@ export default function App() {
   }));
 
   const [tab, setTab] = useState<Tab>("deck");
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [historyState, setHistoryState] = useState<{ scope: string; entries: HistoryEntry[] }>({
+    scope: scopeId,
+    entries: [],
+  });
+  const history = useMemo(
+    () => (historyState.scope === scopeId ? historyState.entries : []),
+    [historyState, scopeId],
+  );
+  const setHistory = useCallback(
+    (updater: HistoryEntry[] | ((prev: HistoryEntry[]) => HistoryEntry[])) => {
+      setHistoryState((prev) => {
+        const cur = prev.scope === scopeId ? prev.entries : [];
+        const next = typeof updater === "function" ? updater(cur) : updater;
+        return { scope: scopeId, entries: next };
+      });
+    },
+    [scopeId],
+  );
   const [toast, setToast] = useState<{ id: number; title: string; line: string; decision: Decision } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -204,10 +221,9 @@ export default function App() {
     };
   }, []);
 
-  // Reset undo stack and commit lock when switching account or room scope.
+  // Reset commit lock and streak counters when switching account or room scope.
   useEffect(() => {
     committedCardKey.current = null;
-    setHistory([]);
     streak.current = { left: 0, yes: 0 };
   }, [scopeId]);
 
@@ -475,6 +491,7 @@ export default function App() {
       partner,
       setUnmatchedByScope,
       setLapsByScope,
+      setHistory,
       effectiveSeenIds,
       lapState.seen,
       lapState.loops,
@@ -528,7 +545,7 @@ export default function App() {
     bumpTelemetry(actorId, (t) => ({ ...t, undos: t.undos + 1, curYesStreak: 0, curPassStreak: 0 }));
     showToast("Undo #" + undoCount.current, undoReaction(undoCount.current), "left", 2800);
     buzz(8);
-  }, [history, putSwipe, removeSwipe, actorId, scopeId, setLapsByScope, bumpTelemetry, showToast]);
+  }, [history, putSwipe, removeSwipe, actorId, scopeId, setLapsByScope, setHistory, bumpTelemetry, showToast]);
 
   const handleToggleBlind = useCallback(() => {
     const next = !blind;
