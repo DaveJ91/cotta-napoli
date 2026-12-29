@@ -41,7 +41,6 @@ const LEGEND_PASS_QUIPS: Record<string, string> = {
   "starita-margherita": "Cold-sliced Starita (est. 1901). Sophia Loren is judging you from 1954.",
   "concettina-margherita": "Passed on Concettina ai Tre Santi. Rione Sanita wants a word.",
   "concettina-oliva-margherita": "Passed on Concettina ai Tre Santi. Ciro Oliva just sighed into his dough.",
-  "portalba-margherita": "Swiped left on the world's oldest pizzeria (1738). King Ferdinand II is fuming.",
   "brandi-margherita": "Rejected Pizzeria Brandi, where Pizza Margherita was literally named in 1889.",
   "la-notizia-margherita": "Passed on Enzo Coccia's La Notizia (93/100 Gambero Rosso). Brave.",
   "dimatteo-margherita": "Cold-sliced Di Matteo. Bill Clinton had higher standards in 1994.",

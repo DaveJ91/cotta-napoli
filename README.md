@@ -4,7 +4,7 @@
 
 > **Live App:** [https://davej91.github.io/cotta-napoli/](https://davej91.github.io/cotta-napoli/)
 
-A blind Neapolitan Margherita swipe app for anyone planning a Naples pizza trip. Judge **122 real Margherita pizzas** across **118 Naples pizzerias** purely by their crust, char, sauce-to-cheese balance, and dough personality before seeing the famous name above the door. Works immediately in your browser, or sign in with Google to sync across devices and match pizzas live with a partner or travel crew in a shared **Trip Room**.
+A blind Neapolitan Margherita swipe app for anyone planning a Naples pizza trip. Judge **94 audited Margherita pizzas** across **91 Naples pizzerias** purely by their crust, char, sauce-to-cheese balance, and dough personality before seeing the famous name above the door. Works immediately in your browser, or sign in with Google to sync across devices and match pizzas live with a partner or travel crew in a shared **Trip Room**.
 
 ---
 
@@ -12,16 +12,16 @@ A blind Neapolitan Margherita swipe app for anyone planning a Naples pizza trip.
 
 - **Sign in with Google & Shareable Trip Rooms:** Start swiping immediately with local browser persistence (zero signup wall). Click **Sign in** to sync your swipes and Eaten-in-Napoli logs to your Google account via Firebase Auth + Firestore, or create a private **Trip Room** (`?room=XXXXXX`) to swipe the same deck with a partner or friend and rank mutual matches together.
 - **Blind Mode with Frosted Spoiler Blur:** Judge every Margherita by eye first. In `Zoom + Bio`, real Google reviews and pizzeria histories automatically blur pizzeria names, founder surnames, streets, and neighbourhood clues until Blind Mode is toggled off or you inspect a match.
-- **Zero Fabricated Specs:** Every card shows visually observed traits classified directly from all 122 real Margherita photos:
+- **Zero Fabricated Specs:** Every card shows visually observed traits classified directly from all 94 audited baked Margherita photos:
   - **Style:** `Classic`, `Ruota di Carro`, `Canotto`, `Contemporary`
   - **Cornicione height:** `Thin rim`, `Medium puff`, `Tall canotto`
   - **Char & leopard spotting:** `Light bake`, `Balanced leopard`, `Heavy char`
   - **Centre balance:** `Saucy`, `Balanced`, `Cheesy & melty`
   - **Cheese look:** `Melted fior di latte`, `Chunky bufala`
 - **Real Scores, Guide Honors & Verified Pizzeria History:**
-  - Live Google ratings, review counts, and 5 real customer reviews cached for all **118 pizzerias** via Google Places API (New) (fetched offline via script so no API key ever ships to the browser).
+  - Live Google ratings, review counts, and real customer reviews cached for all **91 pizzerias** via Google Places API (New) (fetched offline via script so no API key ever ships to the browser).
   - Verified **50 Top Pizza Italia**, **Gambero Rosso Tre Spicchi**, **Michelin Guide**, **AVPN**, and **UPSN Le Centenarie** honors.
-  - Non-fiction **Pizzeria history** (founding years, owners/family lineages, and documented Naples stories) for 55 historic and notable pizzerias.
+  - Non-fiction **Pizzeria history** (founding years, owners/family lineages, and documented Naples stories) for 48 historic and notable pizzerias.
 - **Smooth Swipe Physics, Comedy Engine & Basalto Dark Mode:** Velocity-aware off-screen throws with `AnimatePresence`, finger-pivot tilt, reaction bursts, legend/betrayal roasts, desktop keyboard shortcuts (`←` / `→` / `↑` / `Space` / `Z` / `B`), cryptographic random deck order per session, and Basalto Vesuviano dark mode.
 - **Shortlist, Interactive Map, Pizza Crawls & 1v1 Bracket:** Rank matches, explore shortlisted pizzerias on an interactive Leaflet/OpenStreetMap Napoli map, generate walkable neighbourhood **Pizza Crawls** with Google Maps routes, settle ties with an interactive **1v1 Bracket**, log visited spots with trip ratings/notes, and export 1080x1920 Taste DNA Story cards, JSON, or CSV.
 

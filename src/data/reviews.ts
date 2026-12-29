@@ -82,7 +82,6 @@ export const GUIDE_AWARDS: Record<string, GuideAwards> = {
     avpn: "#73",
   },
   "salvo-margherita": SALVO_GUIDES,
-  "salvo-margherita-basilico": SALVO_GUIDES,
   "concettina-margherita": CONCETTINA_GUIDES,
   "concettina-oliva-margherita": CONCETTINA_GUIDES,
   "sorbillo-margherita": SORBILLO_GUIDES,
@@ -112,9 +111,6 @@ export const GUIDE_AWARDS: Record<string, GuideAwards> = {
     top50Pizza: "50 Top Pizza Guide",
     michelinGuide: true,
   },
-  "raf-bonetta-margherita": {
-    top50Pizza: "50 Top Pizza Guide",
-  },
   "porzio-margherita": {
     top50Pizza: "50 Top Pizza Guide",
   },
@@ -133,10 +129,6 @@ export const GUIDE_AWARDS: Record<string, GuideAwards> = {
   },
   "lucignolo-margherita": {
     top50Pizza: "50 Top Pizza Guide",
-  },
-  "franco-gallifuoco-margherita": {
-    top50Pizza: "50 Top Pizza Guide",
-    avpn: true,
   },
   "prigiobbo-margherita": {
     top50Pizza: "50 Top Pizza Guide",
@@ -160,13 +152,6 @@ export const GUIDE_AWARDS: Record<string, GuideAwards> = {
     avpn: "#100",
     leCentenarie: true,
   },
-  "portalba-margherita": {
-    leCentenarie: true,
-  },
-  "capasso-margherita": {
-    top50Pizza: "50 Top Pizza Guide",
-    leCentenarie: true,
-  },
   "gorizia-1916-margherita": {
     leCentenarie: true,
   },
@@ -178,12 +163,10 @@ export const GUIDE_AWARDS: Record<string, GuideAwards> = {
     top50Pizza: "50 Top Pizza Guide",
     leCentenarie: true,
   },
-  "carmnella-margherita": {
-    top50Pizza: "50 Top Pizza Guide",
-    leCentenarie: true,
-  },
   "da-gennaro-bagnoli-margherita": {
     avpn: true,
+  },
+  "da-gennaro-centenaria-margherita": {
     leCentenarie: true,
   },
 };

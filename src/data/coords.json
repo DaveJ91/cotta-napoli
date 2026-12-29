@@ -63,10 +63,6 @@
     "lat": 40.840883,
     "lng": 14.198455
   },
-  "salvo-margherita-basilico": {
-    "lat": 40.833399,
-    "lng": 14.23864
-  },
   "vigliena-margherita": {
     "lat": 40.840594,
     "lng": 14.292173
@@ -78,10 +74,6 @@
   "attilio-margherita-classica": {
     "lat": 40.845234,
     "lng": 14.24835
-  },
-  "acqua-di-mare-margherita": {
-    "lat": 40.893211,
-    "lng": 14.218416
   },
   "acunzo-margherita": {
     "lat": 40.842801,
@@ -106,10 +98,6 @@
   "antica-pizzeria-chiaja-margherita": {
     "lat": 40.837203,
     "lng": 14.233996
-  },
-  "basta-margherita": {
-    "lat": 40.931707,
-    "lng": 14.514527
   },
   "bellini-margherita": {
     "lat": 40.849577,
@@ -139,41 +127,13 @@
     "lat": 40.857979,
     "lng": 14.244923
   },
-  "cantina-mille-margherita": {
-    "lat": 40.851566,
-    "lng": 14.269213
-  },
-  "capasso-margherita": {
-    "lat": 40.855196,
-    "lng": 14.256092
-  },
-  "caprese-margherita": {
-    "lat": 40.842935,
-    "lng": 14.228103
-  },
   "carminiello-margherita": {
     "lat": 40.891956,
     "lng": 14.261853
   },
-  "carmnella-margherita": {
-    "lat": 40.849353,
-    "lng": 14.278548
-  },
-  "cartolina-margherita": {
-    "lat": 40.846389,
-    "lng": 14.196586
-  },
-  "castellano-margherita": {
-    "lat": 40.86979,
-    "lng": 14.240308
-  },
   "ciarly-margherita": {
     "lat": 40.823162,
     "lng": 14.193061
-  },
-  "cilea-margherita": {
-    "lat": 40.843224,
-    "lng": 14.225017
   },
   "ciro-cascella-30-margherita": {
     "lat": 40.83591,
@@ -231,33 +191,17 @@
     "lat": 40.867216,
     "lng": 14.260116
   },
-  "don-vince-margherita": {
-    "lat": 40.833914,
-    "lng": 14.234737
-  },
   "evo-50-margherita": {
     "lat": 40.845279,
     "lng": 14.255153
-  },
-  "fabio-errico-margherita": {
-    "lat": 40.844353,
-    "lng": 14.234926
   },
   "figlia-del-presidente-margherita": {
     "lat": 40.848762,
     "lng": 14.259485
   },
-  "figlie-di-iorio-margherita": {
-    "lat": 40.842686,
-    "lng": 14.255989
-  },
   "figlio-del-presidente-margherita": {
     "lat": 40.851541,
     "lng": 14.259569
-  },
-  "figlio-e-michele-margherita": {
-    "lat": 40.869744,
-    "lng": 14.268395
   },
   "fiorenzano-margherita": {
     "lat": 40.847263,
@@ -267,29 +211,13 @@
     "lat": 40.852269,
     "lng": 14.267118
   },
-  "franco-gallifuoco-margherita": {
-    "lat": 40.851174,
-    "lng": 14.271933
-  },
   "fresco-caracciolo-margherita": {
     "lat": 40.829949,
     "lng": 14.223383
   },
-  "fresco-forgione-margherita": {
-    "lat": 40.83153,
-    "lng": 14.243293
-  },
   "gaetano-genovesi-margherita": {
     "lat": 40.835317,
     "lng": 14.211318
-  },
-  "gennaro-rallo-margherita": {
-    "lat": 40.846918,
-    "lng": 14.259078
-  },
-  "giu-giu-margherita": {
-    "lat": 40.834369,
-    "lng": 14.225664
   },
   "gorizia-1916-margherita": {
     "lat": 40.843362,
@@ -307,10 +235,6 @@
     "lat": 40.854966,
     "lng": 14.274047
   },
-  "il-forno-margherita": {
-    "lat": 40.879739,
-    "lng": 14.306724
-  },
   "impasto-55-margherita": {
     "lat": 40.832015,
     "lng": 14.241751
@@ -318,10 +242,6 @@
   "imperatore-1906-margherita": {
     "lat": 40.850769,
     "lng": 14.259844
-  },
-  "impossibile-margherita": {
-    "lat": 40.853797,
-    "lng": 14.259857
   },
   "johnny-take-ue-margherita": {
     "lat": 40.83643,
@@ -340,8 +260,8 @@
     "lng": 14.271539
   },
   "magno-margherita": {
-    "lat": 40.849402,
-    "lng": 14.276239
+    "lat": 40.839879,
+    "lng": 14.224958
   },
   "manfredi-margherita": {
     "lat": 40.835963,
@@ -367,10 +287,6 @@
     "lat": 40.842191,
     "lng": 14.248162
   },
-  "moccia-terrazzo-margherita": {
-    "lat": 40.870877,
-    "lng": 14.244438
-  },
   "nana-margherita": {
     "lat": 40.861723,
     "lng": 14.28144
@@ -395,10 +311,6 @@
     "lat": 40.846748,
     "lng": 14.270067
   },
-  "oro-bianco-margherita": {
-    "lat": 40.858953,
-    "lng": 14.274248
-  },
   "palato-margherita": {
     "lat": 40.823735,
     "lng": 14.194889
@@ -410,10 +322,6 @@
   "pizzaioli-veraci-margherita": {
     "lat": 40.826457,
     "lng": 14.200052
-  },
-  "portalba-margherita": {
-    "lat": 40.849372,
-    "lng": 14.251753
   },
   "prigiobbo-margherita": {
     "lat": 40.841713,
@@ -427,14 +335,6 @@
     "lat": 40.832947,
     "lng": 14.227343
   },
-  "raf-bonetta-margherita": {
-    "lat": 40.842673,
-    "lng": 14.229568
-  },
-  "regina-margherita-margherita": {
-    "lat": 40.830183,
-    "lng": 14.245185
-  },
   "santucci-margherita": {
     "lat": 40.850578,
     "lng": 14.229738
@@ -446,10 +346,6 @@
   "tavolo-riservato-margherita": {
     "lat": 40.827581,
     "lng": 14.207663
-  },
-  "terrazza-margherita": {
-    "lat": 40.829985,
-    "lng": 14.249732
   },
   "trianon-margherita": {
     "lat": 40.850191,
@@ -466,14 +362,6 @@
   "vesi-caracciolo-margherita": {
     "lat": 40.846823,
     "lng": 14.227863
-  },
-  "vesi-tribunali-margherita": {
-    "lat": 40.849787,
-    "lng": 14.253736
-  },
-  "visconti-margherita": {
-    "lat": 40.847662,
-    "lng": 14.254106
   },
   "vittoria-margherita": {
     "lat": 40.852577,
