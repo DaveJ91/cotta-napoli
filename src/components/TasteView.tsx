@@ -21,9 +21,11 @@ import {
   type TelemetryMap,
 } from "../lib/analysis";
 import type { EatenMap } from "../lib/eaten";
+import { classifyArchetype } from "../lib/archetype";
 import { MUST_EAT_LIMIT } from "../lib/pacing";
 import { shareMatchCard } from "../lib/shareCard";
 import { swipeKey, type Swipe, type SwipeMap } from "../lib/store";
+import { ArchetypeCard } from "./ArchetypeCard";
 
 function Meter({
   label,
@@ -119,6 +121,7 @@ export function TasteView({
 }) {
   const mineList = useMemo(() => userSwipes(swipes, me.id, pizzas), [swipes, me.id, pizzas]);
   const a = useMemo(() => soloAnalytics(mineList, pizzaById), [mineList, pizzaById]);
+  const archetype = useMemo(() => classifyArchetype(mineList, pizzaById, a), [mineList, pizzaById, a]);
   const cmp = useMemo(
     () => (partner ? compareUsers(swipes, me, partner, pizzas, pizzaById) : null),
     [swipes, me, partner, pizzas, pizzaById],
@@ -177,6 +180,8 @@ export function TasteView({
       </div>
 
       <div className="analytics-stack">
+        <ArchetypeCard archetype={archetype} swipeCount={a.count} />
+
         <div className="stat-grid" aria-label="Summary">
           <div className="stat-tile">
             <span className="stat-num">

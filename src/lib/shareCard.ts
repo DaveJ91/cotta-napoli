@@ -8,6 +8,7 @@ import {
   type Participant,
   type RateRow,
 } from "./analysis";
+import { classifyArchetype } from "./archetype";
 import type { SwipeMap } from "./store";
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -382,15 +383,24 @@ export async function shareMatchCard({
   });
 
   drawCardPanel(ctx, 72, 1548, W - 144, 240, pal, 36);
+  const myArchetype = classifyArchetype(userSwipes(swipes, me.id));
   ctx.fillStyle = pal.tomatoDeep;
   ctx.font = "700 21px " + sans;
-  ctx.fillText("HONEST ASSESSMENT", 114, 1602);
+  ctx.fillText(
+    !partner && myArchetype ? "PIZZA ARCHETYPE · " + myArchetype.italianTag : "HONEST ASSESSMENT",
+    114,
+    1602,
+  );
 
   if (!partner) {
     ctx.fillStyle = pal.ink;
     ctx.font = "600 36px " + serif;
     ctx.fillText(
-      solo.passRate !== null && solo.passRate >= 50 ? "High-standards crust critic" : "Certified carb optimist",
+      myArchetype
+        ? myArchetype.title + " " + myArchetype.gesture
+        : solo.passRate !== null && solo.passRate >= 50
+          ? "High-standards crust critic"
+          : "Certified carb optimist",
       114,
       1654,
     );
@@ -398,7 +408,9 @@ export async function shareMatchCard({
     ctx.font = "500 24px " + sans;
     drawWrappedText(
       ctx,
-      "Swiped " + solo.count + " blind Margheritas with a " + (solo.yesRate ?? 0) + "% yes rate.",
+      myArchetype
+        ? myArchetype.roast
+        : "Swiped " + solo.count + " blind Margheritas with a " + (solo.yesRate ?? 0) + "% yes rate.",
       114,
       1698,
       W - 228,
