@@ -10,18 +10,20 @@ import {
   type PanInfo,
 } from "framer-motion";
 import type { Pizza } from "../data/pizzas";
+import { GUIDE_AWARDS } from "../data/reviews";
 import { stampsFor } from "../lib/reactions";
 import type { Decision } from "../lib/store";
 
-function VerifiedBadge() {
+function VerifiedBadge({ avpn }: { avpn: boolean | string }) {
   const [open, setOpen] = useState(false);
+  const label = typeof avpn === "string" ? "AVPN " + avpn : "AVPN Member";
   return (
     <span className="verified-wrap">
       <button
         type="button"
         className="verified"
         aria-expanded={open}
-        aria-label="AVPN Verified"
+        aria-label={label}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
@@ -32,11 +34,11 @@ function VerifiedBadge() {
           <circle cx="12" cy="12" r="11" fill="#2F6840" />
           <path d="M7 12.4 10.2 15.6 17 8.6" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        AVPN Verified
+        {label}
       </button>
       {open && (
         <span className="verified-tip" role="tooltip">
-          Confirmed not bagged supermarket mozzarella.
+          Verified Associazione Verace Pizza Napoletana member.
         </span>
       )}
     </span>
@@ -342,12 +344,14 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
       <div className="card-info">
         <div className="card-title-row">
           <div className="card-title">Margherita</div>
-          {active && isPresent && <VerifiedBadge />}
+          {active && isPresent && !blind && GUIDE_AWARDS[pizza.id]?.avpn && (
+            <VerifiedBadge avpn={GUIDE_AWARDS[pizza.id].avpn!} />
+          )}
         </div>
         <div className="card-status">
           <span className="dot" />
           <span className="card-status-text">
-            Wood-fired · {pizza.style}
+            {pizza.style} · {pizza.crustHeight}
             {!blind && (
               <span className="card-revealed">
                 {" "}· {pizza.pizzeria}, {pizza.neighbourhood}

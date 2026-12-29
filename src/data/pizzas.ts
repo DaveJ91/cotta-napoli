@@ -51,7 +51,7 @@ export const PIZZAS: Pizza[] = [
     "char": "Balanced leopard",
     "balance": "Saucy",
     "cheese": "Melted fior di latte",
-    "bio": "Short king (1.5cm crust), still has a 45-minute queue",
+    "bio": "Thin classic rim, still has a 45-minute queue",
     "intent": "Dinner, not a midnight slice",
     "promptLabel": "Looking for",
     "prompt": "Someone willing to lie and say we met while hiking. 🥾",
@@ -77,7 +77,7 @@ export const PIZZAS: Pizza[] = [
     "bio": "6'2\" in pizza years (spills off the plate)",
     "intent": "Someone who eats by hand",
     "promptLabel": "Two truths and a lie",
-    "prompt": "I'm 35cm wide, I'm wood-fired, and I love being eaten with a fork. 🍴",
+    "prompt": "I spill right off the plate, I'm blistered, and I love being eaten with a fork. 🍴",
     "credit": "Scatti di Gusto",
     "essentials": [
       "Thin rim",
@@ -97,7 +97,7 @@ export const PIZZAS: Pizza[] = [
     "char": "Heavy char",
     "balance": "Cheesy & melty",
     "cheese": "Melted fior di latte",
-    "bio": "4cm cornicione in heels",
+    "bio": "Puffed cornicione in heels, Piazza Sannazaro standards",
     "intent": "Long-term, open to pizza fritta",
     "promptLabel": "My simple pleasures",
     "prompt": "San Marzano tomatoes, fior di latte, and a mild oak-fired indoor breeze. 🔥",
@@ -166,10 +166,10 @@ export const PIZZAS: Pizza[] = [
     "char": "Light bake",
     "balance": "Saucy",
     "cheese": "Melted fior di latte",
-    "bio": "Don't swipe right if you're under 32cm",
+    "bio": "Don't swipe right if you're scared of a tall canotto rim",
     "intent": "Serious commitment, 48h dough",
     "promptLabel": "Don't swipe right if",
-    "prompt": "You're intimidated by a 4cm crust that takes up half the table. 📏",
+    "prompt": "You're intimidated by an inflated cornicione that takes up half the plate. 📏",
     "credit": "Scatti di Gusto",
     "essentials": [
       "Tall canotto",
@@ -258,7 +258,7 @@ export const PIZZAS: Pizza[] = [
     "char": "Heavy char",
     "balance": "Saucy",
     "cheese": "Melted fior di latte",
-    "bio": "35cm, because apparently that matters",
+    "bio": "Wider than the plate, because apparently size matters",
     "intent": "Someone who eats by hand",
     "promptLabel": "Don't hate me if",
     "prompt": "I'm completely fine with you seeing a pizza fritta on the side. 😌",
@@ -409,29 +409,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Basil hitting hot tomato"
   },
   {
-    "id": "salvo-margherita-basilico",
-    "photo": "./photos/salvo-margherita-basilico.jpg",
-    "pizzeria": "Pizzeria Salvo",
-    "neighbourhood": "Chiaia",
-    "address": "Via Riviera di Chiaia 271, Napoli",
-    "style": "Contemporary",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Cheesy & melty",
-    "cheese": "Melted fior di latte",
-    "bio": "Extra basil, same flat centre, taller opinions",
-    "intent": "Dinner, not a midnight slice",
-    "promptLabel": "The key to my heart is",
-    "prompt": "Folding me a portafoglio with zero cutlery and mild wrist confidence. 🤌",
-    "credit": "Scatti di Gusto",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Cheesy & melty"
-    ],
-    "anthem": "Brick oven crackle (acoustic)"
-  },
-  {
     "id": "vigliena-margherita",
     "photo": "./photos/vigliena-margherita.jpg",
     "pizzeria": "Vigliena",
@@ -499,29 +476,6 @@ export const PIZZAS: Pizza[] = [
       "Cheesy & melty"
     ],
     "anthem": "Fresh mozzarella settling"
-  },
-  {
-    "id": "acqua-di-mare-margherita",
-    "photo": "./photos/acqua-di-mare.jpg",
-    "pizzeria": "Pizza Acqua di Mare",
-    "neighbourhood": "Centro Storico",
-    "address": "Napoli",
-    "style": "Classic",
-    "crustHeight": "Medium puff",
-    "char": "Light bake",
-    "balance": "Saucy",
-    "cheese": "Melted fior di latte",
-    "bio": "Dough mixed with seawater, emotionally mixed with commitment issues",
-    "intent": "A plus-one who folds, never cuts",
-    "promptLabel": "My most irrational fear",
-    "prompt": "Being put in a cardboard box and arriving home steamed like a dumpling. 🥟😭",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Light bake",
-      "Saucy"
-    ],
-    "anthem": "Espresso cup clink at 10 PM"
   },
   {
     "id": "acunzo-margherita",
@@ -662,29 +616,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Scooter passing a vicolo"
   },
   {
-    "id": "basta-margherita",
-    "photo": "./photos/basta.jpg",
-    "pizzeria": "Basta",
-    "neighbourhood": "Centro Storico",
-    "address": "Napoli",
-    "style": "Canotto",
-    "crustHeight": "Tall canotto",
-    "char": "Heavy char",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Cut into slices already, because I refuse to be a group project",
-    "intent": "Short-term heat, 90 seconds max",
-    "promptLabel": "I won't shut up about",
-    "prompt": "How 485°C oak heat fixes almost every personality flaw in 60 seconds. 🔥",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Tall canotto",
-      "Heavy char",
-      "Balanced"
-    ],
-    "anthem": "Fresh mozzarella settling"
-  },
-  {
     "id": "bellini-margherita",
     "photo": "./photos/bellini.jpg",
     "pizzeria": "Pizzeria Bellini",
@@ -711,8 +642,8 @@ export const PIZZAS: Pizza[] = [
     "id": "benvenuti-al-sud-margherita",
     "photo": "./photos/benvenuti-al-sud.jpg",
     "pizzeria": "Benvenuti al Sud",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
+    "neighbourhood": "Secondigliano",
+    "address": "Corso Secondigliano 144, Napoli",
     "style": "Classic",
     "crustHeight": "Thin rim",
     "char": "Balanced leopard",
@@ -803,8 +734,8 @@ export const PIZZAS: Pizza[] = [
     "id": "campanella-margherita",
     "photo": "./photos/campanella.jpg",
     "pizzeria": "Bar Napoli Salotto Campanella",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
+    "neighbourhood": "Chiaia",
+    "address": "Via Francesco Caracciolo 12, Napoli",
     "style": "Contemporary",
     "crustHeight": "Medium puff",
     "char": "Balanced leopard",
@@ -846,75 +777,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Scooter passing a vicolo"
   },
   {
-    "id": "cantina-mille-margherita",
-    "photo": "./photos/cantina-mille.jpg",
-    "pizzeria": "La Cantina dei Mille",
-    "neighbourhood": "Piazza Garibaldi",
-    "address": "Piazza Garibaldi 22, Napoli",
-    "style": "Contemporary",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Piazza Garibaldi arrival pizza, still warmer than the station coffee",
-    "intent": "Short-term heat, 90 seconds max",
-    "promptLabel": "Don't swipe right if",
-    "prompt": "You call me 'just a plain cheese' to my face. 😤",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Fresh mozzarella settling"
-  },
-  {
-    "id": "capasso-margherita",
-    "photo": "./photos/capasso.jpg",
-    "pizzeria": "Antica Pizzeria Capasso",
-    "neighbourhood": "Sanità",
-    "address": "Via Porta San Gennaro 2, Napoli",
-    "style": "Classic",
-    "crustHeight": "Medium puff",
-    "char": "Heavy char",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Porta San Gennaro since 1847. I am not old, I am vintage inventory",
-    "intent": "A plus-one who folds, never cuts",
-    "promptLabel": "Biggest red flag",
-    "prompt": "Asking the waiter for a knife, a fork, and 'maybe some ketchup'. 🚩🍅",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Heavy char",
-      "Balanced"
-    ],
-    "anthem": "Espresso cup clink at 10 PM"
-  },
-  {
-    "id": "caprese-margherita",
-    "photo": "./photos/caprese.jpg",
-    "pizzeria": "Trattoria Caprese",
-    "neighbourhood": "Vomero",
-    "address": "Vomero, Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Trattoria energy: come for dinner, stay for the second pizza",
-    "intent": "Serious commitment, 48h dough",
-    "promptLabel": "My ideal first date",
-    "prompt": "A wobbly plastic table, one cold beer, and zero menu negotiations. 🍺",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Wood fire at 485°C (live)"
-  },
-  {
     "id": "carminiello-margherita",
     "photo": "./photos/carminiello.jpg",
     "pizzeria": "Pizzeria Da Carminiello",
@@ -938,75 +800,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Quiet queue shuffling forward"
   },
   {
-    "id": "carmnella-margherita",
-    "photo": "./photos/carmnella.jpg",
-    "pizzeria": "Pizzeria Carmnella",
-    "neighbourhood": "Piazza Garibaldi",
-    "address": "Via Cristoforo Marino 22, Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Corso Garibaldi favourite, quietly famous, loudly delicious",
-    "intent": "Casual, standing up with a napkin",
-    "promptLabel": "Don't hate me if",
-    "prompt": "My centre is soupy and you need two napkins before bite three. 🧻",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Basil hitting hot tomato"
-  },
-  {
-    "id": "cartolina-margherita",
-    "photo": "./photos/cartolina.jpg",
-    "pizzeria": "La Cartolina di Napoli",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
-    "style": "Classic",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Postcard pizza. I promise this photo is from this year. Mostly.",
-    "intent": "Dinner, not a midnight slice",
-    "promptLabel": "Dating me is like",
-    "prompt": "A summer fling: 60 seconds of heat, zero leftovers, lifelong regret. ☀️❤️‍🔥",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Brick oven crackle (acoustic)"
-  },
-  {
-    "id": "castellano-margherita",
-    "photo": "./photos/castellano.jpg",
-    "pizzeria": "Castellano Le Pizze di Luca",
-    "neighbourhood": "Colli Aminei",
-    "address": "Viale dei Pini 25, Napoli",
-    "style": "Classic",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Ruota di carro that spills off the plate and out of your league",
-    "intent": "Someone who eats by hand",
-    "promptLabel": "My non-negotiable",
-    "prompt": "No rolling pins. Hands only, or I'm calling my grandmother. 👵🤌",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Scissors cutting crust (extended)"
-  },
-  {
     "id": "ciarly-margherita",
     "photo": "./photos/ciarly.jpg",
     "pizzeria": "Pizzeria Ciarly",
@@ -1028,29 +821,6 @@ export const PIZZAS: Pizza[] = [
       "Saucy"
     ],
     "anthem": "Scooter passing a vicolo"
-  },
-  {
-    "id": "cilea-margherita",
-    "photo": "./photos/cilea.jpg",
-    "pizzeria": "Pizzeria Cilea",
-    "neighbourhood": "Vomero",
-    "address": "Via Francesco Cilea 43, Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Light bake",
-    "balance": "Saucy",
-    "cheese": "Chunky bufala",
-    "bio": "Vomero trattoria, small room, big opinions about crust height",
-    "intent": "Short-term heat, 90 seconds max",
-    "promptLabel": "Fact about me that surprises people",
-    "prompt": "I have three ingredients and still outlast every situationship. 💀",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Light bake",
-      "Saucy"
-    ],
-    "anthem": "Fresh mozzarella settling"
   },
   {
     "id": "ciro-cascella-30-margherita",
@@ -1127,12 +897,12 @@ export const PIZZAS: Pizza[] = [
     "pizzeria": "Crazy Pizza",
     "neighbourhood": "Chiaia",
     "address": "Via Nazario Sauro 1, Napoli",
-    "style": "Ruota di Carro",
+    "style": "Contemporary",
     "crustHeight": "Thin rim",
     "char": "Light bake",
     "balance": "Saucy",
     "cheese": "Melted fior di latte",
-    "bio": "Flashy seafront ruota di carro. Yes, that one. No, I won't explain",
+    "bio": "Flashy seafront yeast-free thin crust. Yes, that one. No, I won't explain",
     "intent": "Casual, standing up with a napkin",
     "promptLabel": "Green flags I look for",
     "prompt": "Hears a scooter pass two inches from their chair and keeps chewing. 🛵",
@@ -1148,8 +918,8 @@ export const PIZZAS: Pizza[] = [
     "id": "curniciello-margherita",
     "photo": "./photos/curniciello.jpg",
     "pizzeria": "Trattoria Pizzeria 'O Curniciello",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
+    "neighbourhood": "Centro Storico",
+    "address": "Vico Forno a Porta San Gennaro, Napoli",
     "style": "Classic",
     "crustHeight": "Thin rim",
     "char": "Heavy char",
@@ -1293,7 +1063,7 @@ export const PIZZAS: Pizza[] = [
     "char": "Balanced leopard",
     "balance": "Balanced",
     "cheese": "Chunky bufala",
-    "bio": "Centenarian energy. I'm 152, the app won't let me change it",
+    "bio": "Centenarian energy since 1884, the app won't let me change my age",
     "intent": "No forks, no time wasters",
     "promptLabel": "I'm overly competitive about",
     "prompt": "How fast I ruin a diet you started on Monday morning. 🏃‍♂️",
@@ -1375,29 +1145,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Scissors cutting crust (extended)"
   },
   {
-    "id": "don-vince-margherita",
-    "photo": "./photos/don-vince.jpg",
-    "pizzeria": "Don Vince",
-    "neighbourhood": "Chiaia",
-    "address": "Riviera di Chiaia, Napoli",
-    "style": "Contemporary",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Capuano family seaside canotto, tall rim, taller standards",
-    "intent": "Long-term, open to pizza fritta",
-    "promptLabel": "My greatest strength",
-    "prompt": "Puffy, airy crust with zero emotional baggage inside. ☁️",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Scooter passing a vicolo"
-  },
-  {
     "id": "evo-50-margherita",
     "photo": "./photos/evo-50.jpg",
     "pizzeria": "EVO 50",
@@ -1419,29 +1166,6 @@ export const PIZZAS: Pizza[] = [
       "Cheesy & melty"
     ],
     "anthem": "Fresh mozzarella settling"
-  },
-  {
-    "id": "fabio-errico-margherita",
-    "photo": "./photos/fabio-errico.jpg",
-    "pizzeria": "Pizzeria Errico di Fabio Errico",
-    "neighbourhood": "Vomero",
-    "address": "Via Luigia Sanfelice 8, Napoli",
-    "style": "Contemporary",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Cheesy & melty",
-    "cheese": "Chunky bufala",
-    "bio": "Vomero, two tomatoes, one Fabio, zero interest in small talk",
-    "intent": "A plus-one who folds, never cuts",
-    "promptLabel": "Looking for",
-    "prompt": "High moisture, firm boundaries, and zero ranch dressing on the table. ✅",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Cheesy & melty"
-    ],
-    "anthem": "Espresso cup clink at 10 PM"
   },
   {
     "id": "figlia-del-presidente-margherita",
@@ -1467,29 +1191,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Wood fire at 485°C (live)"
   },
   {
-    "id": "figlie-di-iorio-margherita",
-    "photo": "./photos/figlie-di-iorio.jpg",
-    "pizzeria": "Dalle Figlie di Iorio",
-    "neighbourhood": "Centro Storico",
-    "address": "Via Conte Olivares 73, Napoli",
-    "style": "Classic",
-    "crustHeight": "Medium puff",
-    "char": "Light bake",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "World champion lineage, still expects you to text first",
-    "intent": "No forks, no time wasters",
-    "promptLabel": "My simple pleasures",
-    "prompt": "Cold marble, warm wood smoke, and a basil leaf placed with intention. 🌿✨",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Light bake",
-      "Balanced"
-    ],
-    "anthem": "Quiet queue shuffling forward"
-  },
-  {
     "id": "figlio-del-presidente-margherita",
     "photo": "./photos/figlio-del-presidente.jpg",
     "pizzeria": "Il Figlio del Presidente",
@@ -1511,29 +1212,6 @@ export const PIZZAS: Pizza[] = [
       "Cheesy & melty"
     ],
     "anthem": "Basil hitting hot tomato"
-  },
-  {
-    "id": "figlio-e-michele-margherita",
-    "photo": "./photos/figlio-e-michele.jpg",
-    "pizzeria": "Addò Figlio 'e Michele",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Light bake",
-    "balance": "Cheesy & melty",
-    "cheese": "Melted fior di latte",
-    "bio": "Old family recipe, camera-shy, still not ready for labels",
-    "intent": "Dinner, not a midnight slice",
-    "promptLabel": "Unusual skills",
-    "prompt": "Making you forget the name of every pizza you ate before today. 🧠",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Light bake",
-      "Cheesy & melty"
-    ],
-    "anthem": "Brick oven crackle (acoustic)"
   },
   {
     "id": "fiorenzano-margherita",
@@ -1582,29 +1260,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Scooter passing a vicolo"
   },
   {
-    "id": "franco-gallifuoco-margherita",
-    "photo": "./photos/franco-gallifuoco.jpg",
-    "pizzeria": "Pizzeria Franco Gallifuoco",
-    "neighbourhood": "Piazza Garibaldi",
-    "address": "Corso Arnaldo Lucci 195, Napoli",
-    "style": "Contemporary",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Always open, which is more than I can say for my last match",
-    "intent": "Short-term heat, 90 seconds max",
-    "promptLabel": "My ideal first date",
-    "prompt": "Cash on the counter, no reservations, standing shoulder to shoulder. 💶",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Fresh mozzarella settling"
-  },
-  {
     "id": "fresco-caracciolo-margherita",
     "photo": "./photos/fresco-caracciolo.jpg",
     "pizzeria": "Fresco Caracciolo",
@@ -1628,29 +1283,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Espresso cup clink at 10 PM"
   },
   {
-    "id": "fresco-forgione-margherita",
-    "photo": "./photos/fresco-forgione.jpg",
-    "pizzeria": "Fresco",
-    "neighbourhood": "Santa Lucia",
-    "address": "Via Partenope, Napoli",
-    "style": "Contemporary",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Saucy",
-    "cheese": "Melted fior di latte",
-    "bio": "Seafront mignon energy, still a full-sized personality",
-    "intent": "Serious commitment, 48h dough",
-    "promptLabel": "Don't hate me if",
-    "prompt": "I'm blistered, saucy, and leave a faint red souvenir on your sleeve. 👕🍅",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Saucy"
-    ],
-    "anthem": "Wood fire at 485°C (live)"
-  },
-  {
     "id": "gaetano-genovesi-margherita",
     "photo": "./photos/gaetano-genovesi.jpg",
     "pizzeria": "Pizzeria Gaetano Genovesi",
@@ -1672,52 +1304,6 @@ export const PIZZAS: Pizza[] = [
       "Balanced"
     ],
     "anthem": "Quiet queue shuffling forward"
-  },
-  {
-    "id": "gennaro-rallo-margherita",
-    "photo": "./photos/gennaro-rallo.jpg",
-    "pizzeria": "Pizzeria Gennaro Rallo",
-    "neighbourhood": "Portanova",
-    "address": "Piazza Sedile di Portanova, Napoli",
-    "style": "Ruota di Carro",
-    "crustHeight": "Thin rim",
-    "char": "Balanced leopard",
-    "balance": "Saucy",
-    "cheese": "Melted fior di latte",
-    "bio": "Portanova, ruota di carro, electric oven, traditional attitude",
-    "intent": "Casual, standing up with a napkin",
-    "promptLabel": "My non-negotiable",
-    "prompt": "If I overhang the plate by 3cm, you pretend that's normal.",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Balanced leopard",
-      "Saucy"
-    ],
-    "anthem": "Basil hitting hot tomato"
-  },
-  {
-    "id": "giu-giu-margherita",
-    "photo": "./photos/giu-giu.jpg",
-    "pizzeria": "Pizzeria Giù Giù",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
-    "style": "Classic",
-    "crustHeight": "Medium puff",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Giù Giù, short name, long stare if you ask for ketchup",
-    "intent": "Dinner, not a midnight slice",
-    "promptLabel": "My toxic trait",
-    "prompt": "Drooping right when you try to look cool on a first date. 🫠",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Medium puff",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Brick oven crackle (acoustic)"
   },
   {
     "id": "gorizia-1916-margherita",
@@ -1792,8 +1378,8 @@ export const PIZZAS: Pizza[] = [
     "id": "ieri-oggi-domani-margherita",
     "photo": "./photos/ieri-oggi-domani.jpg",
     "pizzeria": "Trattoria Ieri Oggi Domani",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
+    "neighbourhood": "Piazza Garibaldi",
+    "address": "Via Nazionale 6, Napoli",
     "style": "Classic",
     "crustHeight": "Medium puff",
     "char": "Balanced leopard",
@@ -1812,29 +1398,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Espresso cup clink at 10 PM"
   },
   {
-    "id": "il-forno-margherita",
-    "photo": "./photos/il-forno.jpg",
-    "pizzeria": "Il Forno Panificio Pizzetteria",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Balanced leopard",
-    "balance": "Cheesy & melty",
-    "cheese": "Melted fior di latte",
-    "bio": "Panificio by day, pizzetteria by mood, tray of margherita by evening",
-    "intent": "Serious commitment, 48h dough",
-    "promptLabel": "Green flags I look for",
-    "prompt": "Doesn't ask 'is the crust crispy?' like we're in Rome. 🏛️👀",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Balanced leopard",
-      "Cheesy & melty"
-    ],
-    "anthem": "Wood fire at 485°C (live)"
-  },
-  {
     "id": "impasto-55-margherita",
     "photo": "./photos/impasto-55.jpg",
     "pizzeria": "Impasto 55",
@@ -1845,7 +1408,7 @@ export const PIZZAS: Pizza[] = [
     "char": "Balanced leopard",
     "balance": "Cheesy & melty",
     "cheese": "Melted fior di latte",
-    "bio": "Piazza Vittoria, 55 hydration, 100 percent unavailable on Mondays",
+    "bio": "Piazza Vittoria, the 55 temperature formula, 100 percent unavailable on Mondays",
     "intent": "No forks, no time wasters",
     "promptLabel": "We'll get along if",
     "prompt": "You appreciate a tall rim and never call it 'too much bread'. 🫶",
@@ -1879,29 +1442,6 @@ export const PIZZAS: Pizza[] = [
       "Balanced"
     ],
     "anthem": "Basil hitting hot tomato"
-  },
-  {
-    "id": "impossibile-margherita",
-    "photo": "./photos/impossibile.jpg",
-    "pizzeria": "Pizzeria dell'Impossibile",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
-    "style": "Ruota di Carro",
-    "crustHeight": "Thin rim",
-    "char": "Light bake",
-    "balance": "Saucy",
-    "cheese": "Chunky bufala",
-    "bio": "Named impossible, actually very possible if you eat with your hands",
-    "intent": "Dinner, not a midnight slice",
-    "promptLabel": "My most irrational fear",
-    "prompt": "Ending up in a 'Top 10 Hidden Gems' TikTok with a ukulele soundtrack. 🎥💀",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Light bake",
-      "Saucy"
-    ],
-    "anthem": "Brick oven crackle (acoustic)"
   },
   {
     "id": "johnny-take-ue-margherita",
@@ -1998,9 +1538,9 @@ export const PIZZAS: Pizza[] = [
   {
     "id": "magno-margherita",
     "photo": "./photos/magno.jpg",
-    "pizzeria": "Magno",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
+    "pizzeria": "Magnopizza 2.0",
+    "neighbourhood": "Vomero",
+    "address": "Via Aniello Falcone 281, Napoli",
     "style": "Classic",
     "crustHeight": "Thin rim",
     "char": "Light bake",
@@ -2157,29 +1697,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Fresh mozzarella settling"
   },
   {
-    "id": "moccia-terrazzo-margherita",
-    "photo": "./photos/moccia-terrazzo.jpg",
-    "pizzeria": "Moccia al Terrazzo",
-    "neighbourhood": "Colli Aminei",
-    "address": "Viale Colli Aminei 99, Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Colli Aminei terrace, family tradition, view included, patience extra",
-    "intent": "A plus-one who folds, never cuts",
-    "promptLabel": "My simple pleasures",
-    "prompt": "A paper plate bending under pressure and zero table service. 🍽️",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Espresso cup clink at 10 PM"
-  },
-  {
     "id": "nana-margherita",
     "photo": "./photos/nana.jpg",
     "pizzeria": "Pizzeria Nanà",
@@ -2318,29 +1835,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Scooter passing a vicolo"
   },
   {
-    "id": "oro-bianco-margherita",
-    "photo": "./photos/oro-bianco.jpg",
-    "pizzeria": "Pizzeria Oro Bianco",
-    "neighbourhood": "Piazza Nazionale",
-    "address": "Piazza Nazionale 57, Napoli",
-    "style": "Canotto",
-    "crustHeight": "Tall canotto",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "White gold energy, mild red flags in the dating history",
-    "intent": "Short-term heat, 90 seconds max",
-    "promptLabel": "Don't hate me if",
-    "prompt": "I'm wood-fired, dangerously hot, and ruin your white shirt immediately. ❤️‍🔥",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Tall canotto",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Fresh mozzarella settling"
-  },
-  {
     "id": "palato-margherita",
     "photo": "./photos/palato.jpg",
     "pizzeria": "Palato Pizza Experience",
@@ -2410,29 +1904,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Quiet queue shuffling forward"
   },
   {
-    "id": "portalba-margherita",
-    "photo": "./photos/portalba.jpg",
-    "pizzeria": "Antica Pizzeria Port'Alba",
-    "neighbourhood": "Centro Storico",
-    "address": "Via Port'Alba 18, Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Under the arch since 1738. Looking for dinner, not a 2 AM slice",
-    "intent": "Casual, standing up with a napkin",
-    "promptLabel": "Fact about me that surprises people",
-    "prompt": "I'm folded like a wallet and somehow still smarter with money than you. 👛💸",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Basil hitting hot tomato"
-  },
-  {
     "id": "prigiobbo-margherita",
     "photo": "./photos/prigiobbo.jpg",
     "pizzeria": "Pizzeria Prigiobbo",
@@ -2482,8 +1953,8 @@ export const PIZZAS: Pizza[] = [
     "id": "quintili-margherita",
     "photo": "./photos/quintili.jpg",
     "pizzeria": "I Quintili Pizzafood",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
+    "neighbourhood": "Chiaia",
+    "address": "Riviera di Chiaia 92, Napoli",
     "style": "Contemporary",
     "crustHeight": "Tall canotto",
     "char": "Balanced leopard",
@@ -2500,52 +1971,6 @@ export const PIZZAS: Pizza[] = [
       "Balanced"
     ],
     "anthem": "Scooter passing a vicolo"
-  },
-  {
-    "id": "raf-bonetta-margherita",
-    "photo": "./photos/raf-bonetta.jpg",
-    "pizzeria": "Raf Bonetta",
-    "neighbourhood": "Vomero",
-    "address": "Via Domenico Cimarosa 144, Napoli",
-    "style": "Canotto",
-    "crustHeight": "Tall canotto",
-    "char": "Balanced leopard",
-    "balance": "Cheesy & melty",
-    "cheese": "Melted fior di latte",
-    "bio": "Vomero newcomer, gluten-free option, not free of opinions",
-    "intent": "Short-term heat, 90 seconds max",
-    "promptLabel": "Green flags I look for",
-    "prompt": "Knows the difference between fior di latte and mozzarella di bufala. ✅🧀",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Tall canotto",
-      "Balanced leopard",
-      "Cheesy & melty"
-    ],
-    "anthem": "Fresh mozzarella settling"
-  },
-  {
-    "id": "regina-margherita-margherita",
-    "photo": "./photos/regina-margherita.jpg",
-    "pizzeria": "Pizzeria Regina Margherita",
-    "neighbourhood": "Santa Lucia",
-    "address": "Via Partenope 19, Napoli",
-    "style": "Canotto",
-    "crustHeight": "Tall canotto",
-    "char": "Heavy char",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Partenope lungomare, named after the queen, acts like it",
-    "intent": "A plus-one who folds, never cuts",
-    "promptLabel": "We'll get along if",
-    "prompt": "You call me Margherita, never 'the normal one'. It hurts my feelings. 🥺",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Tall canotto",
-      "Heavy char",
-      "Balanced"
-    ],
-    "anthem": "Espresso cup clink at 10 PM"
   },
   {
     "id": "santucci-margherita",
@@ -2574,8 +1999,8 @@ export const PIZZAS: Pizza[] = [
     "id": "sorelle-bandiera-margherita",
     "photo": "./photos/sorelle-bandiera.jpg",
     "pizzeria": "Le Sorelle Bandiera",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
+    "neighbourhood": "Centro Storico",
+    "address": "Vico Cinquesanti 33, Napoli",
     "style": "Classic",
     "crustHeight": "Medium puff",
     "char": "Balanced leopard",
@@ -2615,29 +2040,6 @@ export const PIZZAS: Pizza[] = [
       "Balanced"
     ],
     "anthem": "Basil hitting hot tomato"
-  },
-  {
-    "id": "terrazza-margherita",
-    "photo": "./photos/terrazza.jpg",
-    "pizzeria": "La Terrazza",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Terrace optional, margherita mandatory, small talk discouraged",
-    "intent": "Dinner, not a midnight slice",
-    "promptLabel": "What I order for the table",
-    "prompt": "One cold Peroni and zero unsolicited opinions about New York style. 🍺🗽",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Brick oven crackle (acoustic)"
   },
   {
     "id": "trianon-margherita",
@@ -2732,52 +2134,6 @@ export const PIZZAS: Pizza[] = [
     "anthem": "Espresso cup clink at 10 PM"
   },
   {
-    "id": "vesi-tribunali-margherita",
-    "photo": "./photos/vesi-tribunali.jpg",
-    "pizzeria": "Pizzeria Vesi",
-    "neighbourhood": "Via dei Tribunali",
-    "address": "Via dei Tribunali 388, Napoli",
-    "style": "Classic",
-    "crustHeight": "Thin rim",
-    "char": "Balanced leopard",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Tribunali Vesi, tradition pure, phone on silent, oven on loud",
-    "intent": "Serious commitment, 48h dough",
-    "promptLabel": "I won't shut up about",
-    "prompt": "Why air-frying me the next morning violates the Geneva Convention. 🚨",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Thin rim",
-      "Balanced leopard",
-      "Balanced"
-    ],
-    "anthem": "Wood fire at 485°C (live)"
-  },
-  {
-    "id": "visconti-margherita",
-    "photo": "./photos/visconti.jpg",
-    "pizzeria": "L'Albero dei Visconti",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
-    "style": "Canotto",
-    "crustHeight": "Tall canotto",
-    "char": "Heavy char",
-    "balance": "Balanced",
-    "cheese": "Melted fior di latte",
-    "bio": "Visconti family tree, contemporary crust, ancestral side-eye",
-    "intent": "No forks, no time wasters",
-    "promptLabel": "My greatest strength",
-    "prompt": "Showing up hot in 60 seconds with zero debrief about your ex. 🔥😌",
-    "credit": "Luciano Pignataro",
-    "essentials": [
-      "Tall canotto",
-      "Heavy char",
-      "Balanced"
-    ],
-    "anthem": "Quiet queue shuffling forward"
-  },
-  {
     "id": "vittoria-margherita",
     "photo": "./photos/vittoria.jpg",
     "pizzeria": "Pizzeria Vittoria",
@@ -2827,8 +2183,8 @@ export const PIZZAS: Pizza[] = [
     "id": "zombino-margherita",
     "photo": "./photos/zombino.jpg",
     "pizzeria": "Pizzeria Fratelli Zombino",
-    "neighbourhood": "Napoli",
-    "address": "Napoli",
+    "neighbourhood": "Casoria",
+    "address": "Via Indipendenza 25, Casoria (NA)",
     "style": "Classic",
     "crustHeight": "Thin rim",
     "char": "Balanced leopard",

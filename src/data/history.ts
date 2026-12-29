@@ -64,7 +64,6 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
   "concettina-margherita": CONCETTINA_HISTORY,
   "concettina-oliva-margherita": CONCETTINA_HISTORY,
   "salvo-margherita": SALVO_HISTORY,
-  "salvo-margherita-basilico": SALVO_HISTORY,
   "capuano-canotto-margherita": {
     owners: "Vincenzo Capuano (3rd-generation pizzaiolo)",
     story:
@@ -175,13 +174,6 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
       "Opened in 1898 in Rione Sanita near the Fontanelle Cemetery by Domenico Silvestri as a rural wine and oil cellar ('Vini e Olii') feeding tufa quarry workers. Still run by the fourth generation under Rosario Silvestri, serving traditional pizza and old-school Neapolitan dishes.",
     redactTerms: ["Gallo", "Silvestri", "Sanita", "Fontanelle"],
   },
-  "capasso-margherita": {
-    founded: "1847",
-    owners: "Capasso family",
-    story:
-      "Founded in 1847 right beside the ancient Porta San Gennaro city gate, making it one of Naples' oldest continuously active pizzerias and a member of the Le Centenarie historic pizzerias union.",
-    redactTerms: ["Capasso", "Porta San Gennaro", "Sanita"],
-  },
   "carminiello-margherita": {
     founded: "1910",
     owners: "De Lucia family (founded by Carmine De Lucia)",
@@ -189,25 +181,11 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
       "Started in 1910 by Carmine De Lucia as a mobile wooden street cart (carretto ambulante) selling hot pizzas around Secondigliano before settling into a permanent shop. Run across generations of the De Lucia family and treasured for textbook street-food fritti and classic pies.",
     redactTerms: ["Carminiello", "De Lucia", "Carmine", "Secondigliano"],
   },
-  "carmnella-margherita": {
-    founded: "1892",
-    owners: "Esposito family (led by Vincenzo Esposito)",
-    story:
-      "Tracing its origins to 1892 in Borgo Sant'Antonio Abate, the pizzeria is named after great-grandmother Carmela ('Carmnella') Esposito. Now located near Piazza Garibaldi, it remains fiercely loyal to traditional Neapolitan dough and frying.",
-    redactTerms: ["Carmnella", "Carmela", "Esposito", "Garibaldi"],
-  },
   "ciarly-margherita": {
     owners: "Historic Fuorigrotta family pizzeria (early training ground of Raffaele Bonetta)",
     story:
       "A long-standing family institution on Piazzale Tecchio in Fuorigrotta. Beyond its neighbourhood following, it became famous as the family oven where contemporary dough star Raffaele Bonetta developed his fermentation craft.",
     redactTerms: ["Ciarly", "Fuorigrotta", "Piazzale Tecchio", "Bonetta"],
-  },
-  "cilea-margherita": {
-    founded: "1955",
-    owners: "Founded by Immacolata De Concilio, carried on by son Raffaele Nocerino",
-    story:
-      "Opened in February 1955 at the foot of the Via Cilea bridge when Vomero still had open fields. Founder Immacolata De Concilio had previously baked 'pizza a ogg' a otto' (eat today, pay eight days later) in the historic centre before bringing her oven up the hill.",
-    redactTerms: ["Cilea", "De Concilio", "Nocerino", "Vomero"],
   },
   "ciro-cascella-30-margherita": {
     owners: "Ciro Cascella",
@@ -243,6 +221,13 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
       "Founded in 1956 in Bagnoli by a grandfather who originally fried pizzas on the street before moving into a permanent shop on Via Ascanio. Now in its fourth generation and an AVPN member preserving western Naples' neighbourhood traditions.",
     redactTerms: ["Gennaro", "Bagnoli", "Fabio Cristiano", "Via Ascanio"],
   },
+  "da-gennaro-centenaria-margherita": {
+    founded: "1884",
+    owners: "Del Buono family (founded by Generoso Dello Buono)",
+    story:
+      "Founded in 1884 in Secondigliano by Generoso Dello Buono and carried on across generations by the Del Buono family. A member of Unione Pizzerie Storiche Napoletane (Le Centenarie) and long celebrated in northern Naples for classic wood-fired pies and traditional fritti.",
+    redactTerms: ["Gennaro", "Del Buono", "Dello Buono", "Secondigliano"],
+  },
   "del-popolo-margherita": {
     founded: "2005",
     owners: "Gianni Breglia / Sibilio family",
@@ -262,12 +247,6 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
       "Run by Maria Cacialli, daughter of Ernesto Cacialli, who earned the nickname 'Il Pizzaiolo del Presidente' during the 1994 G7 Summit after handing a freshly baked pizza to US President Bill Clinton on Via dei Tribunali.",
     redactTerms: ["Cacialli", "Maria", "Ernesto", "Presidente", "Bill Clinton", "G7"],
   },
-  "figlie-di-iorio-margherita": {
-    owners: "Teresa Iorio",
-    story:
-      "Led by Teresa Iorio, the 19th of 20 children born to veteran pizzaiolo Ernesto Iorio. Operating near Naples' port, she made history winning the Trofeo Caputo World Pizza Championship STG title under her motto 'A pizza e femmena!' (Pizza is female).",
-    redactTerms: ["Iorio", "Teresa", "Ernesto"],
-  },
   "figlio-del-presidente-margherita": {
     owners: "Paolo Cacialli",
     story:
@@ -280,12 +259,6 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
     story:
       "Founded in 1897 in the bustling Montesanto and Pignasecca market district. Celebrated for over a century as a street-food temple of pizza fritta, cuoppi, frittatine di pasta, and fast-paced working-class baking.",
     redactTerms: ["Fiorenzano", "Montesanto", "Pignasecca"],
-  },
-  "franco-gallifuoco-margherita": {
-    owners: "Franco Gallifuoco",
-    story:
-      "An AVPN-certified pizzeria on Corso Arnaldo Lucci near Naples' central station, combining a sit-down wood-fired dining room with a classic Neapolitan street-food counter for quick bites.",
-    redactTerms: ["Gallifuoco", "Franco", "Arnaldo Lucci", "Garibaldi"],
   },
   "gaetano-genovesi-margherita": {
     owners: "Gaetano Genovesi (son of master pizzaiolo Antonio Genovesi)",
@@ -360,18 +333,11 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
     redactTerms: ["Oltre", "Panico", "Dilan", "Ivan", "Fiumicello"],
   },
   "pellone-margherita": {
-    founded: "1972",
+    founded: "1960",
     owners: "Pellone family (founded by Antonio Pellone)",
     story:
-      "Founded in 1972 by Antonio Pellone and beloved near Piazza Garibaldi for generously sized, plate-overflowing ruota di carro pies and towering fried calzones.",
+      "Founded in 1960 by Antonio Pellone and beloved near Piazza Garibaldi for generously sized, plate-overflowing ruota di carro pies and towering fried calzones.",
     redactTerms: ["Pellone", "Antonio", "Garibaldi", "Via Nazionale"],
-  },
-  "portalba-margherita": {
-    founded: "1738 (sit-down restaurant 1830)",
-    owners: "Luciano family",
-    story:
-      "Widely regarded as the oldest pizzeria in the world, starting in 1738 as an oven supplying street peddlers who balanced heated tin pizza boxes on their heads before opening a sit-down room in 1830. Its ovens are lined with lava rock from Mount Vesuvius, and past regulars included King Ferdinand II and poet Gabriele D'Annunzio.",
-    redactTerms: ["Port'Alba", "Luciano", "D'Annunzio", "Ferdinand II"],
   },
   "prigiobbo-margherita": {
     founded: "1917",
@@ -379,12 +345,6 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
     story:
       "Opened in 1917 in the tight alleys of the Quartieri Spagnoli by grandfather Vincenzo Prigiobbo, handed to his son Antonio in the 1940s, and run since the 1960s by brothers Ciro and Gennaro. Officially recognized by the City of Naples as a Bottega Storica.",
     redactTerms: ["Prigiobbo", "Quartieri Spagnoli", "Montecalvario"],
-  },
-  "raf-bonetta-margherita": {
-    owners: "Raffaele Bonetta",
-    story:
-      "Led by contemporary dough specialist Raffaele Bonetta, who first honed his craft in his family's Fuorigrotta pizzeria before earning national acclaim for flour blending and fermentation precision.",
-    redactTerms: ["Bonetta", "Raffaele", "Vomero", "Cimarosa"],
   },
   "santucci-margherita": {
     owners: "Salvatore Santucci",
@@ -406,7 +366,6 @@ export const PIZZERIA_HISTORY: Record<string, PizzeriaHistory> = {
       "Founded in 1916 in Chiaia by Ermelinda and Umberto Di Porzio and still operated by the family more than a century later, pairing classic Neapolitan pizza with traditional bourgeois dining-room cooking.",
     redactTerms: ["Umberto", "Di Porzio", "Chiaia", "Alabardieri"],
   },
-  "vesi-tribunali-margherita": VESI_HISTORY,
   "vesi-caracciolo-margherita": VESI_HISTORY,
   "zi-teresa-margherita": {
     founded: "1890",
